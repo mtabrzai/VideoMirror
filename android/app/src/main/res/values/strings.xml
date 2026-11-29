@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VideoMirror</string>
+    <string name="default_url"></string>
+    <string name="connect_hint"></string>
+    <string name="starting_server">Starting server…</string>
+</resources>

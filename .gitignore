@@ -1,0 +1,16 @@
+# Android build artifacts
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+.idea/
+*.iml
+
+# Node
+node_modules/
+
+# Sandbox build tooling + signing keys (never commit)
+scripts/.sandbox/
+scripts/.keystore/
+apk/*.idsig

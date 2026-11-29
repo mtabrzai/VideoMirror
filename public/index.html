@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VideoMirror TV</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas></div>
+
+<div id="lobby">
+  <div class="panel">
+    <h1>VideoMirror</h1>
+    <p class="dim">Open the <b>VM Camera</b> app on your phone, tap <b>FIND TV</b>,<br>then enter this room code:</p>
+    <div id="room">----</div>
+    <p id="lobby-status" class="dim">Waiting for phone&hellip;</p>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <span id="live">&#9679; LIVE</span>
+  <span id="res"></span>
+  <span id="net"></span>
+</div>
+
+<div id="camoff" hidden>
+  <div class="panel">
+    <h2>Camera is off</h2>
+    <p class="dim">Press START CAMERA on your phone.</p>
+  </div>
+</div>
+
+<script src="display.js"></script>
+</body>
+</html>
