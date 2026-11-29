@@ -149,7 +149,8 @@ for apk in "$ROOT"/apk/*.apk; do
     200\ *)       ok "apk/$base: download URL HTTP 200 ($code)";;
     *)            bad "apk/$base: download URL failed ($code)";;
   esac
-  echo "       link: https://raw.githubusercontent.com/$OWNER_REPO/$BRANCH/apk/$base"
+  echo "       raw link (public repos): https://raw.githubusercontent.com/$OWNER_REPO/$BRANCH/apk/$base"
+  echo "       private repo: download via gh api download_url or the branch's apk/ folder while signed in"
 done
 
 echo

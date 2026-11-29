@@ -38,10 +38,12 @@ scripts/verify-apks.sh . mtabrzai/VideoMirror vibe/video-mirror-fa892a
   the HUD, video frames draw to the canvas, no JS errors; remote page loads clean.
 
 ### D. Downloadable APKs
-- Signed APKs committed under `apk/` on the delivery branch; for each,
-  `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/apk/<file>.apk`
-  returns HTTP 200 and its git blob sha matches the committed file.
-- README/PR link the APKs; a **new signing key requires uninstalling the old APK first**.
+- Signed APKs committed under `apk/` on the delivery branch; for each, the git blob
+  sha on the branch matches the committed file and the API `download_url` returns
+  HTTP 200 with the exact byte size (the script checks both). Bare
+  `raw.githubusercontent.com` links only work when the repo is **public** — for a
+  private repo use the authenticated paths in README ("Download the APKs").
+- README/PR document the download path; a **new signing key requires uninstalling the old APK first**.
 
 ## Red flags (fail the audit)
 remote flavor requiring leanback; tv missing banner/LEANBACK_LAUNCHER; dex > 037 with

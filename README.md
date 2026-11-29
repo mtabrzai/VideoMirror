@@ -13,9 +13,32 @@ Mirror your phone's **camera + microphone live to a Fire TV** over the same Wi-F
 
 No laptop or router config needed — both devices just have to be on the same Wi-Fi.
 
+## Download the APKs
+
+The repo is **private**, so bare `raw.githubusercontent.com` links 404 — download while
+signed in to GitHub, either from the browser
+([apk/ folder on the branch](https://github.com/mtabrzai/VideoMirror/tree/vibe/video-mirror-fa892a/apk) → file → Download)
+or with the CLI:
+
+```bash
+# option A: API download_url (short-lived token)
+gh api repos/mtabrzai/VideoMirror/contents/apk/videomirror-tv.apk?ref=vibe/video-mirror-fa892a --jq .download_url | xargs curl -L -o videomirror-tv.apk
+gh api repos/mtabrzai/VideoMirror/contents/apk/videomirror-remote.apk?ref=vibe/video-mirror-fa892a --jq .download_url | xargs curl -L -o videomirror-remote.apk
+
+# option B: git blob API (no expiring token)
+for f in videomirror-tv videomirror-remote; do
+  sha=$(gh api repos/mtabrzai/VideoMirror/contents/apk/$f.apk?ref=vibe/video-mirror-fa892a --jq .sha)
+  gh api -H 'Accept: application/vnd.github.raw' repos/mtabrzai/VideoMirror/git/blobs/$sha > $f.apk
+done
+sha256sum videomirror-*.apk   # expect: tv df5296d67826f32c3f25843ec08d58a3a414e7486d4c6d98f111ebbc4aaffbf0, remote 16766a5fc747bee7309c4eb830cb33b36aa9a7d771d3af989c46b6b58898abc4
+```
+
+If the repo is ever made public, the plain raw links also work:
+`https://raw.githubusercontent.com/mtabrzai/VideoMirror/vibe/video-mirror-fa892a/apk/videomirror-tv.apk`
+
 ## How to use
 
-1. Sideload `apk/videomirror-tv.apk` on the Fire TV and `apk/videomirror-remote.apk`
+1. Sideload `videomirror-tv.apk` on the Fire TV and `videomirror-remote.apk`
    on the phone (first install; if you re-sign later you must uninstall first).
 2. Open **VideoMirror** on the TV — it shows a 4-letter room code immediately.
 3. Open **VM Camera** on the phone → **FIND TV** (or type the TV's `IP:8080`) →
