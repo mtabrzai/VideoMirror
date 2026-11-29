@@ -278,7 +278,8 @@ async function startJava(cp) {
     failed++;
     console.log('  FAIL suite crashed: ' + (e && e.stack || e));
   }
-  srv.child.kill();
+  srv.child.kill('SIGKILL');
+  await new Promise((r) => { srv.child.on('exit', r); setTimeout(r, 3000); });
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 })();

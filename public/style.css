@@ -1,4 +1,4 @@
-/* Old-WebView safe: no inset, no 100dvh, no clamp(), no flex gap. */
+/* Old Fire OS WebView safe CSS — see VERIFY.md for the banned-property list. */
 [hidden] { display: none !important; }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
