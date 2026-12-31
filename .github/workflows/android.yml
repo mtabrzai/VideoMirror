@@ -72,9 +72,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { android: "7.1 (like Fire OS 6)", api: 25, target: default }
-          - { android: "9 (like Fire OS 7)", api: 28, target: default }
-          - { android: "14 (like Fire OS 14)", api: 34, target: default }
+          - { android: "7.1 A", api: 25, target: default, cores: 2, memory: 2048M, profile: Nexus 5X }
+          - { android: "7.1 B", api: 25, target: google_apis, cores: 2, memory: 2048M, profile: Nexus 5X }
+          - { android: "7.0 C", api: 24, target: default, cores: 2, memory: 2048M, profile: Nexus 5X }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -99,9 +99,9 @@ jobs:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: x86_64
-          profile: pixel_6
-          cores: 4
-          ram-size: 4096M
+          profile: ${{ matrix.profile }}
+          cores: ${{ matrix.cores }}
+          ram-size: ${{ matrix.memory }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           script: |
