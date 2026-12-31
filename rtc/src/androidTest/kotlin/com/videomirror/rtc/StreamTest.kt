@@ -266,6 +266,20 @@ class StreamTest {
         val before = tvFrames.count.get()
         client.connect((link as? LinkState.On)?.tv ?: TvAddress("127.0.0.1", server.port, Peer("tvtest0000000001", "Test TV")))
         await("the picture after coming back without a code") { tvFrames.count.get() > before + 15 }
+        awaitSound()
+    }
+
+    @Test fun pictureQualityCanChangeWhileLive() {
+        sender.openCamera(useFront = true, Quality.HD)
+        pair()
+        sender.setLive(live = true, mic = false)
+        await("the picture") { tvFrames.count.get() > 15 }
+        for (quality in listOf(Quality.LIGHT, Quality.FULL_HD, Quality.HD)) {
+            sender.setQuality(quality)
+            val before = tvFrames.count.get()
+            await("the picture in $quality") { tvFrames.count.get() > before + 15 }
+        }
+        assertEquals(null, trouble)
     }
 
     @Test fun plainVideoFallbackWorks() {

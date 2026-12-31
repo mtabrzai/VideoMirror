@@ -179,10 +179,11 @@ def listening():
     said = sh(f"cmd appops get {PHONE} RECORD_AUDIO", check=False).strip()
     if "(running)" in said:
         return True
-    # Older Androids only say when it began and for how long it has been in use, such as +1m5s20ms.
+    # Older Androids don't say that, but give two spans, such as +1m5s20ms. While it's in use, both count from
+    # the start. Afterwards, one is the time since the end and the other how long it was in use.
     unit = {"d": 86_400_000, "h": 3_600_000, "m": 60_000, "s": 1_000, "ms": 1}
     ms = {what: sum(int(n) * unit[u] for n, u in re.findall(r"(\d+)(ms|[dhms])", span)) for what, span in re.findall(r"\b(time|duration)=\+?(\w+)", said)}
-    return "time" in ms and "duration" in ms and ms["time"] - ms["duration"] < 500
+    return "time" in ms and "duration" in ms and abs(ms["time"] - ms["duration"]) < 50
 
 
 def awake():
@@ -357,10 +358,12 @@ def phone_side():
     log("leave the app and come back")
     t = now()
     sh("input keyevent HOME")
-    time.sleep(4)
+    until("the microphone is off while the app is away", lambda: not listening())
+    time.sleep(3)
     sh(f"am start -n {PHONE}/com.videomirror.phone.HomeActivity")
     wait(text="On the TV now")
     heard("picture", t)
+    until("the microphone is on again", listening)
 
     log("stop, close, and connect again without a code")
     tap(wait(id="start"))
