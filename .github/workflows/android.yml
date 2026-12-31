@@ -72,6 +72,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { android: "7.1 (like Fire OS 6)", api: 25, target: default }
           - { android: "9 (like Fire OS 7)", api: 28, target: default }
           - { android: "14 (like Fire OS 14)", api: 34, target: default }
     steps:
