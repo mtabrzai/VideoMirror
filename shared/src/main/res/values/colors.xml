@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#06070D</color>
+    <color name="ink_raised">#141A33</color>
+    <color name="ink_line">#2A3358</color>
+    <color name="ink_glass">#D9080B16</color>
+    <color name="scrim">#B306070D</color>
+    <color name="cyan">#7DF9FF</color>
+    <color name="amber">#FFD166</color>
+    <color name="live">#FF4D5E</color>
+    <color name="text">#F1F4FF</color>
+    <color name="text_soft">#AAB3D1</color>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A record button that turns into a stop button -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="150" android:enterFadeDuration="150">
+    <item android:state_activated="true">
+        <layer-list>
+            <item><shape android:shape="oval"><solid android:color="#66000000" /><stroke android:width="4dp" android:color="#FFFFFF" /></shape></item>
+            <item android:width="30dp" android:height="30dp" android:gravity="center"><shape><solid android:color="@color/live" /><corners android:radius="7dp" /></shape></item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item><shape android:shape="oval"><solid android:color="#66000000" /><stroke android:width="4dp" android:color="#FFFFFF" /></shape></item>
+            <item android:width="58dp" android:height="58dp" android:gravity="center"><shape android:shape="oval"><solid android:color="@color/live" /></shape></item>
+        </layer-list>
+    </item>
+</selector>

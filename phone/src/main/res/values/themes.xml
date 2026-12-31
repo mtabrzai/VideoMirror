@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PhoneTheme" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:colorBackground">@color/ink</item>
+        <item name="colorPrimary">@color/cyan</item>
+        <item name="colorOnPrimary">@color/ink</item>
+        <item name="colorPrimaryContainer">@color/ink_raised</item>
+        <item name="colorOnPrimaryContainer">@color/cyan</item>
+        <item name="colorSecondary">@color/amber</item>
+        <item name="colorOnSecondary">@color/ink</item>
+        <item name="colorSecondaryContainer">@color/ink_line</item>
+        <item name="colorOnSecondaryContainer">@color/text</item>
+        <item name="colorSurface">@color/ink</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/text_soft</item>
+        <item name="colorSurfaceContainerLow">@color/sheet</item>
+        <item name="colorSurfaceContainer">@color/sheet</item>
+        <item name="colorSurfaceContainerHigh">@color/sheet</item>
+        <item name="colorSurfaceContainerHighest">@color/ink_line</item>
+        <item name="colorOutline">@color/ink_line</item>
+        <item name="colorError">@color/live</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_soft</item>
+    </style>
+
+    <style name="RoundButton">
+        <item name="android:layout_width">60dp</item>
+        <item name="android:layout_height">60dp</item>
+        <item name="android:layout_margin">18dp</item>
+        <item name="android:background">@drawable/round_button</item>
+        <item name="android:scaleType">center</item>
+        <item name="tint">@color/round_button_icon</item>
+    </style>
+</resources>

@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Drives the real TV app and the real phone app on one emulator, the way people would.
+
+    python3 scripts/e2e.py <tv.apk> <phone.apk> <output folder>
+
+Checks each step on the screen and saves screenshots. Needs adb and a running emulator.
+"""
+import pathlib, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+TV, PHONE = "com.videomirror.tv", "com.videomirror.remote"
+CODE = "BCDF"
+out = pathlib.Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
+started = time.time()
+
+
+def log(text):
+    print(f"[{time.time() - started:6.1f}s] {text}", flush=True)
+
+
+def adb(*args, check=True, binary=False, timeout=120):
+    r = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"adb {' '.join(args)}: {r.stderr.decode()[:500]}")
+    return r.stdout if binary else r.stdout.decode(errors="replace")
+
+
+def sh(command, **kw):
+    return adb("shell", command, **kw)
+
+
+API = int(sh("getprop ro.build.version.sdk"))
+
+
+class Node:
+    def __init__(self, e, display):
+        self.text, self.desc = e.get("text", ""), e.get("content-desc", "")
+        self.id, self.display = e.get("resource-id", "").split("/")[-1], display
+        l, t, r, b = map(int, re.findall(r"-?\d+", e.get("bounds", "[0,0][0,0]")))
+        self.x, self.y = (l + r) // 2, (t + b) // 2
+
+    def __repr__(self):
+        return f"{self.id}:{self.text or self.desc!r}"
+
+
+def screen(display=None):
+    """Everything on the screen now, or on every screen when [display] is given."""
+    flags = "--windows --compressed" if display is not None else "--compressed"
+    sh("rm -f /sdcard/ui.xml", check=False)
+    sh(f"uiautomator dump {flags} /sdcard/ui.xml", check=False)
+    text = sh("cat /sdcard/ui.xml", check=False)
+    try:
+        root = ET.fromstring(text[text.index("<"):])
+    except (ValueError, ET.ParseError):
+        return []
+    if display is None:
+        return [Node(e, 0) for e in root.iter("node")]
+    return [Node(e, int(d.get("id"))) for d in root.iter("display") for e in d.iter("node") if int(d.get("id")) == display]
+
+
+def find(nodes, text=None, id=None):
+    for n in nodes:
+        if (id is None or n.id == id) and (text is None or text in n.text or text in n.desc):
+            return n
+    return None
+
+
+def wait(text=None, id=None, seconds=40, display=None, gone=False):
+    what = f"{'no ' if gone else ''}{text or id}"
+    end = time.time() + seconds
+    nodes = []
+    while time.time() < end:
+        nodes = screen(display)
+        n = find(nodes, text, id)
+        if nodes and (n is None) == gone:
+            log(f"ok: {what}")
+            return n
+        time.sleep(0.4)
+    shot("failed")
+    raise AssertionError(f"never saw {what}. On the screen: {nodes}")
+
+
+def tap(n):
+    sh(f"input {'-d %d ' % n.display if n.display else ''}tap {n.x} {n.y}")
+
+
+def shot(name):
+    (out / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", binary=True))
+
+
+def heard(line, since, seconds=40):
+    """Waits for a line in the app's log."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if line in sh(f"logcat -d -s VideoMirror:I -T '{since}'", check=False):
+            log(f"ok: log says {line!r}")
+            return
+        time.sleep(0.4)
+    shot("failed")
+    raise AssertionError(f"log never said {line!r}")
+
+
+def now():
+    return sh("date +'%m-%d %H:%M:%S.000'").strip()
+
+
+def start_tv(extra=""):
+    sh(f"am start -W -n {TV}/.TestTvActivity --es code {CODE} {extra}")
+
+
+def size(density):
+    sh("wm size 1080x1920")
+    sh(f"wm density {density}")
+    time.sleep(2)
+
+
+def phone_side():
+    """The phone app on the main screen, with the TV app running behind it."""
+    log("--- phone app")
+    size(320)
+    start_tv("--ez stay true")
+    wait(id="code")
+    time.sleep(1)
+    shot("tv-1-lobby")
+
+    size(440)
+    sh(f"am start -W -n {PHONE}/com.videomirror.phone.HomeActivity")
+    tv = wait(text="Tap to connect with the code")
+    shot("phone-1-home")
+    tap(tv)
+    wait(text="Code for")
+    time.sleep(1)
+    shot("phone-2-code")
+    sh("input text XXXX")
+    wait(text="not the code")
+    shot("phone-3-wrong-code")
+    sh(f"input text {CODE}")
+    wait(text="Connected", id="status")
+    wait(text="Only you can see this")
+    time.sleep(2)
+    shot("phone-4-ready")
+
+    t = now()
+    tap(wait(id="start"))
+    wait(text="On the TV now")
+    heard("picture", t)
+    shot("phone-5-live")
+
+    log("switch camera, twice")
+    for _ in range(2):
+        tap(wait(id="flip"))
+        time.sleep(3)
+        wait(text="On the TV now")
+
+    log("sound off and on")
+    tap(wait(id="sound"))
+    wait(text="Turn sound on")
+    tap(wait(id="sound"))
+    wait(text="Turn sound off")
+
+    log("picture settings")
+    tap(wait(id="more"))
+    wait(text="Mirror the selfie camera")
+    time.sleep(1)
+    shot("phone-6-settings")
+    sh("input keyevent BACK")
+
+    log("sideways")
+    adb("emu", "rotate", check=False)
+    time.sleep(4)
+    wait(text="On the TV now")
+    shot("phone-7-sideways")
+    for _ in range(3):
+        adb("emu", "rotate", check=False)
+        time.sleep(1.5)
+
+    log("leave the app and come back")
+    t = now()
+    sh("input keyevent HOME")
+    time.sleep(4)
+    sh(f"am start -n {PHONE}/com.videomirror.phone.HomeActivity")
+    wait(text="On the TV now")
+    heard("picture", t)
+
+    log("stop, close, and connect again without a code")
+    tap(wait(id="start"))
+    wait(text="Only you can see this")
+    t = now()
+    tap(wait(id="close"))
+    heard("seat empty", t)
+    tv = wait(text="Ready to connect")
+    shot("phone-8-paired")
+    tap(tv)
+    wait(text="Connected", id="status")
+
+    log("the TV app closes")
+    sh(f"am force-stop {TV}")
+    wait(text="Reconnecting")
+    start_tv("--ez stay true")
+    time.sleep(2)
+    sh(f"am start -n {PHONE}/com.videomirror.phone.HomeActivity")
+    wait(text="Connected", id="status")
+
+
+def tv_side():
+    """The TV app on the main screen, with the phone app on a small second screen."""
+    log("--- TV app")
+    for app in (TV, PHONE):
+        sh(f"am force-stop {app}")
+    size(320)
+    sh("settings put global overlay_display_devices 540x960/220")
+    time.sleep(4)
+    ids = [int(i) for i in re.findall(r"mDisplayId=(\d+)", sh("dumpsys display"))]
+    second = max(ids)
+    assert second > 0, f"no second screen: {ids}"
+    start_tv()
+    wait(id="code")
+    address = re.search(r"\d+\.\d+\.\d+\.\d+", wait(id="address").text).group(0)
+    # The same link that the QR code holds.
+    sh(f"am start -W --display {second} -a android.intent.action.VIEW -d VIDEOMIRROR://{address}/{CODE} -n {PHONE}/com.videomirror.phone.HomeActivity")
+    wait(text="is connected")
+    shot("tv-2-connected")
+    t = now()
+    tap(wait(id="start", display=second))
+    heard("picture", t)
+    time.sleep(1.5)
+    shot("tv-3-live")
+    sh("input keyevent DPAD_CENTER")
+    time.sleep(1.5)
+    shot("tv-4-filled")
+
+    log("the phone vanishes")
+    t = now()
+    sh(f"am force-stop {PHONE}")
+    heard("seat held", t)
+    wait(text="Lost ")
+    shot("tv-5-lost")
+    heard("seat empty", t, seconds=45)
+    wait(id="code")
+    sh("settings delete global overlay_display_devices")
+
+
+def main():
+    for app in sys.argv[1:3]:
+        adb("install", "-r", "-g", "-t", app, timeout=300)
+    sh("logcat -c", check=False)
+    sh("settings put global window_animation_scale 0")
+    sh("settings put secure immersive_mode_confirmations confirmed")
+    failure = None
+    try:
+        phone_side()
+        # Screens beyond the first can only be driven since Android 11.
+        if API >= 30:
+            tv_side()
+    except (AssertionError, RuntimeError) as e:
+        failure = e
+    log_text = sh("logcat -d", check=False)
+    (out / "logcat.txt").write_text(log_text)
+    crashes = re.findall(r"FATAL EXCEPTION[^\n]*\n(?:[^\n]*\n){0,12}|ANR in com\.videomirror[^\n]*|Fatal signal[^\n]*", log_text)
+    crashes = [c for c in crashes if "videomirror" in c]
+    for c in crashes[:3]:
+        log("CRASH:\n" + c)
+    if failure:
+        log(f"FAILED: {failure}")
+    if failure or crashes:
+        sys.exit(1)
+    log("everything passed")
+
+
+main()

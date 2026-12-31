@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Both apps carry the license notices, even the TV app, which has no page for them. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/licenses" />

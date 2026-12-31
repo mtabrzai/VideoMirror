@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VideoMirror</string>
+    <string name="this_tv">Fire TV</string>
+
+    <!-- Lobby -->
+    <string name="lobby_title">Your phone\'s camera,\non this TV</string>
+    <string name="step_open">Open <b>VM Camera</b> on your phone</string>
+    <!-- %1$s is the TV's name, such as Living room -->
+    <string name="step_choose">Choose “%1$s”</string>
+    <string name="step_code">Type in this code</string>
+    <string name="qr_caption">Or scan this\nwith VM Camera</string>
+    <string name="qr_spoken">QR code for connecting VM Camera</string>
+    <!-- %1$s is the TV's name, %2$s is its network address -->
+    <string name="footer">%1$s  ·  %2$s  ·  Your phone needs to be on the same Wi-Fi</string>
+    <!-- %1$s is the code, letter by letter -->
+    <string name="code_spoken">Code: %1$s</string>
+    <string name="no_wifi_title">This TV isn\'t on a network</string>
+    <string name="no_wifi_text">Connect it to your home Wi-Fi in the Fire TV settings. The code shows up here as soon as it\'s online.</string>
+    <string name="forget">Forget paired phones</string>
+    <string name="forget_title">Forget all paired phones?</string>
+    <string name="forget_text">Every phone will need the code on this screen the next time it connects.</string>
+    <string name="forget_yes">Forget phones</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- With a phone connected. %1$s is the phone's name -->
+    <string name="joined_title">%1$s is connected</string>
+    <string name="joined_text">Tap Start on the phone to show its camera here.</string>
+    <string name="starting_title">Here comes %1$s…</string>
+    <string name="starting_text">Starting the camera</string>
+    <string name="paused_title">%1$s took a break</string>
+    <string name="paused_text">Open VM Camera on the phone again to carry on.</string>
+    <string name="lost_title">Lost %1$s</string>
+    <string name="lost_text">Trying to get it back. Check that the phone is still on the Wi-Fi.</string>
+
+    <!-- On top of the picture -->
+    <string name="live">LIVE</string>
+    <string name="sound_off">Sound off</string>
+    <!-- %1$d is the number of lines, such as 720; %2$d is frames per second -->
+    <string name="hud_numbers">%1$dp  ·  %2$d fps</string>
+    <string name="hint_fill">Press OK to fill the screen</string>
+    <string name="hint_fit">Press OK to see the whole picture</string>
+    <string name="hint_back">Press Back again to disconnect the phone</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="8dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:labelFor="@id/address"
+        android:text="@string/address_note"
+        android:textColor="@color/text_soft"
+        android:textSize="16sp" />
+
+    <EditText
+        android:id="@+id/address"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/field"
+        android:digits="0123456789.:"
+        android:hint="@string/address_hint"
+        android:imeOptions="actionGo"
+        android:importantForAutofill="no"
+        android:inputType="phone"
+        android:maxLength="21"
+        android:maxLines="1"
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/text"
+        android:textColorHint="#6B7699"
+        android:textSize="20sp" />
+
+    <TextView
+        android:id="@+id/address_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/address_error"
+        android:textColor="@color/live"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</LinearLayout>
