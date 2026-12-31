@@ -1,6 +1,6 @@
 package com.videomirror.tv
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.drawable.BitmapDrawable
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -62,6 +62,7 @@ open class TvActivity : ComponentActivity() {
     private var hasPicture = false
     private var fill = false
     private var stats: PictureStats? = null
+    private var question: Dialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -147,6 +148,7 @@ open class TvActivity : ComponentActivity() {
 
     protected open fun close() {
         if (server == null) return
+        question?.dismiss()
         watching?.close()
         beacon?.stop()
         ear.on = false
@@ -200,6 +202,7 @@ open class TvActivity : ComponentActivity() {
             }
         }
         val busy = next != Seat.Empty
+        if (busy) question?.dismiss()
         // While a phone is here, no screensaver. In the lobby the TV may rest.
         if (busy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -344,17 +347,21 @@ open class TvActivity : ComponentActivity() {
     }
 
     private fun askToForget() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.forget_title)
-            .setMessage(R.string.forget_text)
-            .setPositiveButton(R.string.forget_yes) { _, _ ->
-                server?.forgetPhones()
-                show()
-                at<View>(R.id.forget).show(false)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-            .getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus()
+        val ask = Dialog(this, R.style.TvDialog)
+        ask.setTitle(R.string.forget_title)
+        ask.setContentView(R.layout.dialog_forget)
+        ask.findViewById<View>(R.id.yes).setOnClickListener {
+            ask.dismiss()
+            server?.forgetPhones()
+            show()
+            at<View>(R.id.forget).show(false)
+        }
+        ask.findViewById<View>(R.id.no).apply {
+            setOnClickListener { ask.dismiss() }
+            requestFocus() // OK pressed by mistake changes nothing.
+        }
+        question = ask
+        ask.show()
     }
 
     // ---- Sound ----

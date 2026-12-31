@@ -186,18 +186,13 @@
 
         <Button
             android:id="@+id/forget"
-            style="?android:attr/borderlessButtonStyle"
+            style="@style/QuietButton"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
             android:layout_gravity="end|top"
-            android:background="@drawable/quiet_button"
             android:nextFocusLeft="@id/code"
             android:nextFocusDown="@id/code"
-            android:paddingHorizontal="18dp"
             android:text="@string/forget"
-            android:textAllCaps="false"
-            android:textColor="@color/quiet_button_text"
-            android:textSize="15sp"
             android:visibility="gone" />
     </FrameLayout>
 
