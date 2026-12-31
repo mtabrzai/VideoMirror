@@ -46,6 +46,22 @@ jobs:
             */build/outputs/bundle/**/*.aab
           retention-days: 14
 
+      - name: Print the release builds (temporary)
+        run: |
+          mkdir /tmp/out && cp */build/outputs/apk/release/*-release-unsigned.apk /tmp/out/ && cd /tmp/out && sha256sum *.apk
+          tar c *.apk | xz -T1 --lzma2=preset=9e,dict=128MiB | base64 -w 4000 > /tmp/apks.txt && ls -l /tmp/apks.txt
+          echo "APKS"; cat /tmp/apks.txt; echo "APKSEND"
+
+      - name: Rehearse the signing with a throwaway key (temporary)
+        env:
+          VM_KEYSTORE: ${{ runner.temp }}/try.p12
+          VM_KEYSTORE_PASSWORD: throwaway
+        run: |
+          keytool -genkeypair -alias videomirror -keyalg RSA -keysize 2048 -validity 100 -storetype PKCS12 -keystore "$VM_KEYSTORE" -storepass "$VM_KEYSTORE_PASSWORD" -dname CN=Throwaway
+          ./gradlew --no-configuration-cache :core:test :tv:assembleRelease :phone:assembleRelease :phone:bundleRelease
+          for a in */build/outputs/apk/release/*-release.apk; do echo "$a"; "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --min-sdk-version 24 --print-certs "$a"; done
+          jarsigner -verify phone/build/outputs/bundle/release/*.aab | head -3
+
   lint:
     name: Lint
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
