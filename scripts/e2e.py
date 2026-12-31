@@ -108,6 +108,19 @@ def now():
     return sh("date +'%m-%d %H:%M:%S.000'").strip()
 
 
+def name_device(name):
+    """Both apps introduce themselves with the device's name, and read it when they start."""
+    subprocess.run(["adb", "shell", f"settings put global device_name \"{name}\""], check=True)
+
+
+def press(key):
+    """Presses a button on the TV remote."""
+    if sh("settings get global overlay_display_devices").strip() not in ("null", ""):
+        sh("input -d 0 tap 960 20")  # Keys only reach the screen that was touched last.
+        time.sleep(1)
+    sh(f"input -d 0 keyevent {key}")
+
+
 def start_tv(extra=""):
     sh(f"am start -W -n {TV}/.TestTvActivity --es code {CODE} {extra}")
 
@@ -122,9 +135,11 @@ def phone_side():
     """The phone app on the main screen, with the TV app running behind it."""
     log("--- phone app")
     size(320)
+    name_device("Living room TV")
     start_tv("--ez stay true")
     wait(id="code")
     time.sleep(1)
+    name_device("Ana's phone")
     shot("tv-1-lobby")
 
     size(440)
@@ -220,9 +235,11 @@ def tv_side(gradle_port=18772):
     ids = [int(i) for i in re.findall(r"mDisplayId=(\d+)", sh("dumpsys display"))]
     second = max(ids)
     assert second > 0, f"no second screen: {ids}"
+    name_device("Living room TV")
     sh(f"am start -W -n {TV}/.TvActivity")
     code = wait(text="Code: ", display=0).desc.replace("Code:", "").replace(" ", "")
     address = re.search(r"\d+\.\d+\.\d+\.\d+", wait(id="address", display=0).text).group(0)
+    name_device("Ana's phone")
     # The same link that the QR code holds.
     sh(f"am start -W --display {second} -a android.intent.action.VIEW -d VIDEOMIRROR://{address}/{code} -n {PHONE}/com.videomirror.phone.HomeActivity")
     wait(text="is connected", display=0)
@@ -232,7 +249,7 @@ def tv_side(gradle_port=18772):
     heard("picture", t)
     time.sleep(1.5)
     shot("tv-3-live")
-    sh("input -d 0 keyevent DPAD_CENTER")
+    press("DPAD_CENTER")
     time.sleep(1.5)
     shot("tv-4-filled")
 
@@ -260,7 +277,7 @@ def tv_side(gradle_port=18772):
     wait(id="code", display=0)
 
     log("back leaves the app")
-    sh("input -d 0 keyevent BACK")
+    press("BACK")
     wait(id="code", gone=True, display=0)
     sh("settings delete global overlay_display_devices")
 
@@ -286,7 +303,7 @@ def main():
         failure = e
     log_text = sh("logcat -d", check=False)
     (out / "logcat.txt").write_text(log_text)
-    crashes = re.findall(r"FATAL EXCEPTION[^\n]*\n(?:[^\n]*\n){0,12}|ANR in com\.videomirror[^\n]*|Fatal signal[^\n]*", log_text)
+    crashes = re.findall(r"FATAL EXCEPTION[^\n]*\n(?:[^\n]*\n){0,12}|ANR in com\.videomirror[^\n]*\n(?:[^\n]*\n){0,4}|Fatal signal[^\n]*", log_text)
     crashes = [c for c in crashes if "videomirror" in c]
     for c in crashes[:3]:
         log("CRASH:\n" + c)

@@ -102,7 +102,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene -camera-front emulated
           script: |
             ./gradlew :rtc:connectedDebugAndroidTest
             python3 scripts/e2e.py apps/tv/build/outputs/apk/debug/tv-debug.apk apps/phone/build/outputs/apk/debug/phone-debug.apk e2e-out apps/tv/build/outputs/apk/releaseTest/tv-releaseTest.apk apps/phone/build/outputs/apk/releaseTest/phone-releaseTest.apk
