@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.TextView
@@ -94,8 +93,8 @@ class QrFinder(private val onFound: (PairLink) -> Unit) : VideoSink {
     private var done = false
 
     override fun onFrame(frame: VideoFrame) {
-        val now = SystemClock.elapsedRealtime()
-        if (done || now - last < EVERY) return
+        val now = System.nanoTime()
+        if (done || last != 0L && now - last < EVERY) return
         last = now
         val (grey, width, height) = grey(frame) ?: return
         val text = read(grey, width, height) ?: return
@@ -129,6 +128,6 @@ class QrFinder(private val onFound: (PairLink) -> Unit) : VideoSink {
     }
 
     private companion object {
-        const val EVERY = 150L
+        const val EVERY = 150_000_000L // Nanoseconds
     }
 }

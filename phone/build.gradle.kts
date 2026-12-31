@@ -17,4 +17,5 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.material)
     implementation(libs.zxing)
+    testImplementation(libs.junit)
 }
