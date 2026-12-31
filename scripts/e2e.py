@@ -29,6 +29,17 @@ def adb(*args, check=True, binary=False, timeout=120):
     return r.stdout if binary else r.stdout.decode(errors="replace")
 
 
+def install(*args):
+    """Now and then a test device hangs here, and works on the next try."""
+    for again in (True, True, False):
+        try:
+            return adb("install", "-g", "-t", *args, timeout=120)
+        except subprocess.TimeoutExpired:
+            if not again:
+                raise
+            log("the device hangs while installing, trying again")
+
+
 def sh(command, **kw):
     return adb("shell", command, **kw)
 
@@ -153,7 +164,8 @@ def spread():
     """Two fingers that move apart in the middle of the screen."""
     script = "count= 1\\nspeed= 1.0\\nstart data >>\\nPinchZoom(540,900,540,500,540,1000,540,1300,20)\\n"
     sh(f"printf '{script}' > /sdcard/spread.txt")
-    sh(f"monkey -p {PHONE} -f /sdcard/spread.txt 1")
+    # Without the pauses, the app would get the whole movement in one go, which doesn't count as one.
+    sh(f"monkey -p {PHONE} --throttle 30 -f /sdcard/spread.txt 1")
 
 
 def wall(up):
@@ -336,7 +348,7 @@ def tv_side(gradle_port=18772):
         sh(f"am force-stop {app}")
         adb("uninstall", app, check=False)
     for app in sys.argv[4:6]:
-        adb("install", "-g", "-t", app, timeout=300)
+        install(app)
     size(320)
     sh("settings put global overlay_display_devices 540x960/220")
     time.sleep(4)
@@ -459,7 +471,7 @@ def remote_only(port=18772):
 
 def main():
     for app in sys.argv[2:3] if ON_TV else sys.argv[1:3]:
-        adb("install", "-r", "-g", "-t", app, timeout=300)
+        install("-r", app)
     sh("logcat -c", check=False)
     sh("settings put global window_animation_scale 0")
     sh("settings put secure immersive_mode_confirmations confirmed")
