@@ -8,7 +8,6 @@ import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -38,7 +37,7 @@ class ScanActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        goEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_scan)
         view = findViewById(R.id.preview)

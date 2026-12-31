@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Drives the real TV app and the real phone app on one emulator, the way people would.
 
-    python3 scripts/e2e.py <tv.apk> <phone.apk> <output folder>
+    python3 scripts/e2e.py <tv-debug.apk> <phone-debug.apk> <output folder> [<tv-releaseTest.apk> <phone-releaseTest.apk>]
 
 Checks each step on the screen and saves screenshots. Needs adb and a running emulator.
+The second part, with the release builds, needs Android 11 or later.
 """
 import pathlib, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -54,7 +55,15 @@ def screen(display=None):
     except (ValueError, ET.ParseError):
         return []
     if display is None:
-        return [Node(e, 0) for e in root.iter("node")]
+        nodes = [Node(e, 0) for e in root.iter("node")]
+        # The test device is slow, and its own launcher sometimes hangs. Problems in these apps still count.
+        stuck = find(nodes, "isn't responding")
+        if stuck and not any(name in stuck.text for name in ("VideoMirror", "VM Camera")):
+            log(f"closing: {stuck.text}")
+            tap(find(nodes, id="aerr_wait") or find(nodes, id="aerr_close"))
+            time.sleep(1)
+            return []
+        return nodes
     return [Node(e, int(d.get("id"))) for d in root.iter("display") for e in d.iter("node") if int(d.get("id")) == display]
 
 
@@ -202,22 +211,25 @@ def phone_side():
     wait(text="Connected", id="status")
 
 
-def tv_side():
-    """The TV app on the main screen, with the phone app on a small second screen."""
-    log("--- TV app")
+def tv_side(gradle_port=18772):
+    """The release builds, as people get them: the TV app on the main screen, the phone app on a small second one."""
+    log("--- TV app, release builds")
     for app in (TV, PHONE):
         sh(f"am force-stop {app}")
+        adb("uninstall", app, check=False)
+    for app in sys.argv[4:6]:
+        adb("install", "-g", "-t", app, timeout=300)
     size(320)
     sh("settings put global overlay_display_devices 540x960/220")
     time.sleep(4)
     ids = [int(i) for i in re.findall(r"mDisplayId=(\d+)", sh("dumpsys display"))]
     second = max(ids)
     assert second > 0, f"no second screen: {ids}"
-    start_tv()
-    wait(id="code")
+    sh(f"am start -W -n {TV}/.TvActivity")
+    code = wait(text="Code: ").desc.replace("Code:", "").replace(" ", "")
     address = re.search(r"\d+\.\d+\.\d+\.\d+", wait(id="address").text).group(0)
     # The same link that the QR code holds.
-    sh(f"am start -W --display {second} -a android.intent.action.VIEW -d VIDEOMIRROR://{address}/{CODE} -n {PHONE}/com.videomirror.phone.HomeActivity")
+    sh(f"am start -W --display {second} -a android.intent.action.VIEW -d VIDEOMIRROR://{address}/{code} -n {PHONE}/com.videomirror.phone.HomeActivity")
     wait(text="is connected")
     shot("tv-2-connected")
     t = now()
@@ -229,14 +241,32 @@ def tv_side():
     time.sleep(1.5)
     shot("tv-4-filled")
 
+    log("a second phone takes over")
+    adb("forward", f"tcp:{gradle_port}", "tcp:8772")
+    ben = subprocess.Popen(["./gradlew", "-q", ":core:fakePhone", f"--args=127.0.0.1 {gradle_port} {code}"])
+    wait(text="Ben's phone is connected", seconds=90)
+    shot("tv-5-second-phone")
+    wait(text="Ben's phone is on the TV now", display=second)
+    assert ben.wait(60) == 0, "the second phone had trouble"
+    t = now()
+    wait(id="code")
+    tap(wait(text="Reconnect", display=second))
+    wait(text="is connected")
+    tap(wait(id="start", display=second))
+    heard("picture", t)
+
     log("the phone vanishes")
     t = now()
     sh(f"am force-stop {PHONE}")
     heard("seat held", t)
     wait(text="Lost ")
-    shot("tv-5-lost")
+    shot("tv-6-lost")
     heard("seat empty", t, seconds=45)
     wait(id="code")
+
+    log("back leaves the app")
+    sh("input keyevent BACK")
+    wait(id="code", gone=True)
     sh("settings delete global overlay_display_devices")
 
 
@@ -250,7 +280,7 @@ def main():
     try:
         phone_side()
         # Screens beyond the first can only be driven since Android 11.
-        if API >= 30:
+        if API >= 30 and len(sys.argv) > 5:
             tv_side()
     except (AssertionError, RuntimeError) as e:
         failure = e

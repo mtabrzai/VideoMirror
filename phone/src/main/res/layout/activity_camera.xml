@@ -25,6 +25,7 @@
         android:layout_height="match_parent">
 
         <LinearLayout
+            android:id="@+id/top"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -40,71 +41,73 @@
                 android:src="@drawable/ic_close"
                 app:tint="@color/text" />
 
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <!-- The weights let a long TV name shrink instead of pushing the button off the screen -->
+            <FrameLayout
+                android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_marginHorizontal="10dp"
-                android:accessibilityLiveRegion="polite"
-                android:background="@drawable/pill"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <View
-                    android:id="@+id/status_dot"
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
-                    android:background="@drawable/status_dot" />
+                android:layout_weight="1">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:orientation="vertical">
+                    android:layout_height="48dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:background="@drawable/pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp">
 
-                    <TextView
-                        android:id="@+id/tv_name"
+                    <View
+                        android:id="@+id/status_dot"
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:background="@drawable/status_dot" />
+
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:fontFamily="sans-serif-medium"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:maxWidth="180dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_name"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/text"
+                            android:textSize="15sp"
+                            tools:text="Living room TV" />
+
+                        <TextView
+                            android:id="@+id/status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/text_soft"
+                            android:textSize="13sp"
+                            tools:text="@string/status_ready" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/time"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:fontFeatureSettings="tnum"
+                        android:importantForAccessibility="no"
                         android:textColor="@color/text"
                         android:textSize="15sp"
-                        tools:text="Living room TV" />
-
-                    <TextView
-                        android:id="@+id/status"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:textColor="@color/text_soft"
-                        android:textSize="13sp"
-                        tools:text="@string/status_ready" />
+                        android:visibility="gone"
+                        tools:text="2:15"
+                        tools:visibility="visible" />
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/time"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:fontFeatureSettings="tnum"
-                    android:importantForAccessibility="no"
-                    android:textColor="@color/text"
-                    android:textSize="15sp"
-                    android:visibility="gone"
-                    tools:text="2:15"
-                    tools:visibility="visible" />
-            </LinearLayout>
-
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+            </FrameLayout>
 
             <ImageButton
                 android:id="@+id/more"

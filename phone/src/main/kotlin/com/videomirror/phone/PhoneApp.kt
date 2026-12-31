@@ -2,8 +2,12 @@ package com.videomirror.phone
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import com.videomirror.core.LinkState
 import com.videomirror.core.Msg
 import com.videomirror.core.PhoneClient
@@ -17,6 +21,12 @@ import java.util.concurrent.CopyOnWriteArraySet
 class PhoneApp : Application() {
     /** The connection to the TV. It belongs to the app, so it survives going from one screen to the next. */
     val link by lazy { TvLink(this) }
+}
+
+/** Draws behind the system bars, with light icons, because the app is dark whatever the phone's own theme is. */
+fun ComponentActivity.goEdgeToEdge() {
+    val dark = SystemBarStyle.dark(Color.TRANSPARENT)
+    enableEdgeToEdge(dark, dark)
 }
 
 val Context.link: TvLink get() = (applicationContext as PhoneApp).link

@@ -25,7 +25,6 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -88,7 +87,7 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        goEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (link.state !is LinkState.On && link.state !is LinkState.Lost) {
             // The system brought this screen back after closing the app, so there's no TV any more.
@@ -99,10 +98,6 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
         wifi = WifiBoost(this)
         front = prefs.getBoolean("front", true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
-        }
         ViewCompat.setOnApplyWindowInsetsListener(at(R.id.overlay)) { v, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(safe.left, safe.top, safe.right, safe.bottom)
@@ -128,6 +123,15 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
     }
 
     private fun <V : View> at(id: Int): V = findViewById(id)
+
+    /** Dialogs bring the system bars back, so hide them again each time the camera has the screen to itself. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
 
     override fun onStart() {
         super.onStart()
@@ -421,10 +425,13 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
             removeAllViews()
             (if (sideways) order.reversed() else order).forEach(::addView)
         }
-        at<LinearLayout>(R.id.notes).layoutParams = (at<View>(R.id.notes).layoutParams as FrameLayout.LayoutParams).apply {
-            val unit = resources.displayMetrics.density
-            bottomMargin = ((if (sideways) 24 else 164) * unit).toInt()
+        val unit = resources.displayMetrics.density
+        fun margins(id: Int, change: FrameLayout.LayoutParams.() -> Unit) {
+            at<View>(id).layoutParams = (at<View>(id).layoutParams as FrameLayout.LayoutParams).apply(change)
         }
+        margins(R.id.notes) { bottomMargin = ((if (sideways) 24 else 164) * unit).toInt() }
+        // Sideways, the top bar ends where the column of buttons begins.
+        margins(R.id.top) { marginEnd = if (sideways) (116 * unit).toInt() else 0 }
     }
 
     override fun onConfigurationChanged(c: Configuration) {

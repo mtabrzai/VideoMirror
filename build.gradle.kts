@@ -69,6 +69,14 @@ subprojects {
                     ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
                     signingConfig = signingConfigs.findByName("release")
                 }
+                // The release build as it ships, but for emulators and signed for testing.
+                create("releaseTest") {
+                    initWith(getByName("release"))
+                    ndk.abiFilters.clear()
+                    ndk.abiFilters += "x86_64"
+                    signingConfig = signingConfigs.getByName("debug")
+                    matchingFallbacks += "release"
+                }
             }
         }
     }

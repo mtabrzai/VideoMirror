@@ -12,7 +12,6 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -44,7 +43,7 @@ class HomeActivity : AppCompatActivity(), TvLink.Watcher {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        goEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.page)) { v, insets ->
@@ -101,7 +100,7 @@ class HomeActivity : AppCompatActivity(), TvLink.Watcher {
     private fun look() {
         val mine = ++searching
         val online = link.network.isThere
-        found.clear()
+        if (!online) found.clear()
         val missed = HashMap<String, Int>()
         show(online, waited = false)
         // Keep looking for as long as the screen is open, because the TV app may be opened later.

@@ -6,7 +6,6 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
 import java.util.concurrent.ScheduledFuture
-import java.util.concurrent.Semaphore
 import kotlin.concurrent.thread
 
 /** Phones that have paired before. They can come back without a code. */
@@ -50,8 +49,10 @@ class TvServer(
     private val guard = CodeGuard(clock)
     private val codeLock = Any()
     private var code = RoomCode.create(random)
-    private val handshakes = Semaphore(MAX_HANDSHAKES)
+    /** Devices that are proving themselves right now, by address. */
+    private val greeting = HashMap<java.net.InetAddress, Int>()
 
+    private var stopped = false
     @Volatile private var listener: ServerSocket? = null
     private var seat: Seat = Seat.Empty
     private var link: Link? = null
@@ -70,7 +71,11 @@ class TvServer(
         } catch (e: IOException) {
             socket.bind(InetSocketAddress(0), 16)
         }
-        listener = socket
+        synchronized(greeting) {
+            // Someone may have closed the app in the meantime.
+            if (stopped) return socket.closeQuietly()
+            listener = socket
+        }
         loop.post {
             events.onListening(socket.localPort)
             events.onCode(synchronized(codeLock) { code })
@@ -86,14 +91,29 @@ class TvServer(
                 Thread.sleep(200)
                 continue
             }
-            if (!handshakes.tryAcquire()) {
+            val from = s.inetAddress
+            if (!mayCome(from)) {
                 s.closeQuietly()
                 continue
             }
             thread(name = "vm-hello", isDaemon = true) {
-                try { greet(s) } finally { handshakes.release() }
+                try { greet(s) } finally { cameOrWent(from) }
             }
         }
+    }
+
+    /** Few at a time, and fewer from one address, so that one device can't keep the others out. */
+    private fun mayCome(from: java.net.InetAddress): Boolean = synchronized(greeting) {
+        val now = greeting[from] ?: 0
+        if (now >= MAX_FROM_ONE || greeting.values.sum() >= MAX_AT_ONCE) return false
+        greeting[from] = now + 1
+        true
+    }
+
+    private fun cameOrWent(from: java.net.InetAddress) = synchronized(greeting) {
+        val left = (greeting[from] ?: 1) - 1
+        if (left > 0) greeting[from] = left else greeting.remove(from)
+        Unit
     }
 
     private val side = object : Handshake.TvSide {
@@ -215,6 +235,7 @@ class TvServer(
 
     /** Says goodbye and stops for good. Make a new [TvServer] to start again. */
     fun stop() {
+        synchronized(greeting) { stopped = true }
         listener?.closeQuietly()
         loop.post {
             hold?.cancel(false)
@@ -236,7 +257,8 @@ class TvServer(
     }
 
     private companion object {
-        const val MAX_HANDSHAKES = 8
+        const val MAX_AT_ONCE = 16
+        const val MAX_FROM_ONE = 6
     }
 }
 

@@ -6,7 +6,6 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.ListView
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -15,7 +14,7 @@ import kotlin.concurrent.thread
 /** What the app does with the camera, and the licenses of the software in it. */
 class AboutActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        goEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_about)
         val page = findViewById<ListView>(R.id.page)

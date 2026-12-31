@@ -172,12 +172,22 @@ open class TvActivity : ComponentActivity() {
     private fun sit(next: Seat) {
         // Enough to follow what happened from a log, without names or codes.
         Log.i(TAG, when (next) { is Seat.Empty -> "seat empty"; is Seat.Held -> "seat held"; is Seat.Taken -> "seat taken" })
+        val before = phoneOn(seat)
         seat = next
         back.armed = false
         when (next) {
             is Seat.Empty -> empty()
             is Seat.Held -> receiver.stop()
-            is Seat.Taken -> hasPicture = false
+            is Seat.Taken -> {
+                hasPicture = false
+                // Another phone took over, so nothing of the first one may stay on the screen.
+                if (before != null && before.id != next.phone.id) {
+                    receiver.stop()
+                    camera = emptyMap()
+                    video.clearImage()
+                    quiet(false)
+                }
+            }
         }
         val busy = next != Seat.Empty
         // While a phone is here, no screensaver. In the lobby the TV may rest.
@@ -224,9 +234,11 @@ open class TvActivity : ComponentActivity() {
     private fun <V : View> at(id: Int): V = findViewById(id)
     private fun View.show(yes: Boolean) { visibility = if (yes) View.VISIBLE else View.GONE }
 
+    private fun phoneOn(s: Seat): Peer? = when (s) { is Seat.Taken -> s.phone; is Seat.Held -> s.phone; is Seat.Empty -> null }
+
     private fun show() {
         val s = seat
-        val name = when (s) { is Seat.Taken -> s.phone.name; is Seat.Held -> s.phone.name; else -> "" }
+        val name = phoneOn(s)?.name.orEmpty()
         val lobby = s == Seat.Empty
         val picture = s is Seat.Taken && camera.flag("on") && hasPicture
         at<View>(R.id.lobby).show(lobby)

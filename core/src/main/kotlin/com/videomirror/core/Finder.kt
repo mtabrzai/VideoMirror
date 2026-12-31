@@ -12,15 +12,20 @@ import kotlin.concurrent.thread
 
 /** Answers phones that ask "is there a TV here?". Never mentions the room code. */
 class TvBeacon(private val me: Peer, private val tcpPort: () -> Int, private val udpPort: Int = Wire.PORT) {
-    @Volatile private var socket: DatagramSocket? = null
+    private val lock = Any()
+    private var stopped = false
+    private var socket: DatagramSocket? = null
 
     fun start() {
         thread(name = "vm-beacon", isDaemon = true) {
             try {
                 val s = DatagramSocket(null as java.net.SocketAddress?)
+                synchronized(lock) {
+                    if (stopped) return@thread s.close()
+                    socket = s
+                }
                 s.reuseAddress = true
                 s.bind(InetSocketAddress(udpPort))
-                socket = s
                 val buffer = ByteArray(512)
                 while (!s.isClosed) {
                     val p = DatagramPacket(buffer, buffer.size)
@@ -36,7 +41,10 @@ class TvBeacon(private val me: Peer, private val tcpPort: () -> Int, private val
         }
     }
 
-    fun stop() = socket?.close() ?: Unit
+    fun stop() = synchronized(lock) {
+        stopped = true
+        socket?.close() ?: Unit
+    }
 }
 
 /** Finds TVs on the Wi-Fi. */

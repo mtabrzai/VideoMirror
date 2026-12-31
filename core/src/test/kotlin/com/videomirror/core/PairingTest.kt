@@ -381,6 +381,37 @@ class PairingTest {
         }
     }
 
+    @Test fun `one device can't take up all the places at the door`() {
+        val tv = tv()
+        val idle = List(30) {
+            Socket().apply { bind(java.net.InetSocketAddress("127.0.0.2", 0)); connect(java.net.InetSocketAddress("127.0.0.1", tv.server.port)) }
+        }
+        val ana = phone("Ana")
+        ana.client.connect(tv.at, tv.code)
+        await("Ana to get in while the others are still there", 1_200) { ana.now as? LinkState.On }
+        idle.forEach { it.close() }
+    }
+
+    @Test fun `a TV that is closed while it starts doesn't keep running`() {
+        repeat(20) {
+            val events = object : TvServer.Events {
+                override fun onListening(port: Int) {}
+                override fun onCode(code: String) {}
+                override fun onSeat(seat: Seat) {}
+                override fun onMessage(m: Msg) {}
+            }
+            val server = TvServer(Peer("tv00000000000001", "TV"), MemoryPhones(), events, FAST)
+            val starting = thread { server.start(0) }
+            if (it % 2 == 0) Thread.sleep(1)
+            server.stop()
+            starting.join()
+            val port = server.port
+            if (port > 0) awaitTrue("port $port to close", 2_000) {
+                try { Socket("127.0.0.1", port).close(); false } catch (_: IOException) { true }
+            }
+        }
+    }
+
     @Test fun `a fake TV can't get a phone to accept it`() {
         val real = tv()
         // Same id and name as the real TV, but it doesn't know the code.

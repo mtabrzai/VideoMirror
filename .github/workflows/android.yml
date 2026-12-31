@@ -32,7 +32,7 @@ jobs:
         run: ./gradlew :core:test
 
       - name: Build both apps
-        run: ./gradlew :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease :phone:bundleRelease :rtc:assembleDebugAndroidTest
+        run: ./gradlew :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease :tv:assembleReleaseTest :phone:assembleReleaseTest :phone:bundleRelease
 
       - name: Check the release builds
         run: python3 scripts/check_release.py
@@ -105,7 +105,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           script: |
             ./gradlew :rtc:connectedDebugAndroidTest
-            python3 scripts/e2e.py apps/tv/build/outputs/apk/debug/tv-debug.apk apps/phone/build/outputs/apk/debug/phone-debug.apk e2e-out
+            python3 scripts/e2e.py apps/tv/build/outputs/apk/debug/tv-debug.apk apps/phone/build/outputs/apk/debug/phone-debug.apk e2e-out apps/tv/build/outputs/apk/releaseTest/tv-releaseTest.apk apps/phone/build/outputs/apk/releaseTest/phone-releaseTest.apk
 
       - name: Print the screenshots
         if: always()
