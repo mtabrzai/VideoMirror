@@ -57,6 +57,7 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
     private lateinit var camera: CameraSender
     private val main = Handler(Looper.getMainLooper())
     private var dialog: AlertDialog? = null
+    private var saysBlocked = false
 
     /** Someone tapped Start, and nobody has tapped Stop since. */
     private var live = false
@@ -268,6 +269,25 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
 
     private fun start() {
         at<View>(R.id.start).performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (prefs.contains("sound")) startWithSoundOrWithout() else askAboutSound()
+    }
+
+    /** Asked once, before the first Start. In the same room, the phone hears the TV and the sound goes round in circles. */
+    private fun askAboutSound() {
+        fun pick(yes: Boolean) {
+            sound = yes
+            startWithSoundOrWithout()
+        }
+        show(
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sound_question)
+                .setMessage(R.string.sound_question_text)
+                .setPositiveButton(R.string.sound_yes) { _, _ -> pick(true) }
+                .setNegativeButton(R.string.sound_no) { _, _ -> pick(false) },
+        ).setCanceledOnTouchOutside(false)
+    }
+
+    private fun startWithSoundOrWithout() {
         if (sound && !allowed(Manifest.permission.RECORD_AUDIO)) askSound.launch(Manifest.permission.RECORD_AUDIO) else goLive()
     }
 
@@ -275,12 +295,7 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
         live = true
         liveSince = SystemClock.elapsedRealtime()
         feed()
-        if (sound && !prefs.getBoolean("echo_tip", false)) {
-            prefs.edit().putBoolean("echo_tip", true).apply()
-            say(R.string.tip_echo, 9_000)
-        } else if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
-            say(R.string.tip_sideways)
-        }
+        if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) say(R.string.tip_sideways)
     }
 
     private fun stop() {
@@ -341,16 +356,27 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
 
     override fun onPath(state: CameraSender.Path) {
         path = state
-        if (state == CameraSender.Path.BLOCKED && dialog?.isShowing != true) {
-            dialog = MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.blocked_title)
-                .setMessage(R.string.blocked_text)
-                .setPositiveButton(R.string.try_again) { _, _ -> camera.connect() }
-                .setNegativeButton(R.string.close) { _, _ -> finish() }
-                .setCancelable(false)
-                .show()
+        // It got through after all, for example because the phone is on another Wi-Fi now.
+        if (state == CameraSender.Path.OPEN && saysBlocked) dialog?.dismiss()
+        if (state == CameraSender.Path.BLOCKED && this.state is LinkState.On) {
+            show(
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.blocked_title)
+                    .setMessage(R.string.blocked_text)
+                    .setPositiveButton(R.string.try_again) { _, _ -> camera.connect() }
+                    .setNegativeButton(R.string.close) { _, _ -> finish() }
+                    .setCancelable(false),
+            )
+            saysBlocked = true
         }
         refresh()
+    }
+
+    /** Only one dialog at a time: the newest is the one that matters. */
+    private fun show(d: MaterialAlertDialogBuilder): AlertDialog {
+        dialog?.dismiss()
+        saysBlocked = false
+        return d.show().also { dialog = it }
     }
 
     /** The connection has ended for a reason that people should know about. */
@@ -359,14 +385,14 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
         camera.setLive(live = false, mic = false)
         camera.disconnect()
         if (isFinishing) return
-        dialog?.dismiss()
-        dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setMessage(text)
-            .apply { if (again != null) setPositiveButton(again) { _, _ -> retry() } }
-            .setNegativeButton(R.string.close) { _, _ -> finish() }
-            .setCancelable(false)
-            .show()
+        show(
+            MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setMessage(text)
+                .apply { if (again != null) setPositiveButton(again) { _, _ -> retry() } }
+                .setNegativeButton(R.string.close) { _, _ -> finish() }
+                .setCancelable(false),
+        )
     }
 
     // ---- What's on the screen ----

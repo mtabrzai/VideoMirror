@@ -270,6 +270,9 @@ def phone_side():
 
     t = now()
     tap(wait(id="start"))
+    wait(text="Send the sound too?")
+    shot("phone-sound")
+    tap(wait(text="With sound"))
     wait(text="On the TV now")
     heard("picture is upright", t)
     shot("phone-5-live")
@@ -405,6 +408,7 @@ def tv_side(gradle_port=18772):
     shot("tv-2-connected")
     t = now()
     tap(wait(id="start", display=second))
+    tap(wait(text="Picture only", display=second))
     heard("picture", t)
     time.sleep(1.5)
     shot("tv-3-live")
