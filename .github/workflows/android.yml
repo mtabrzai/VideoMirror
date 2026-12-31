@@ -111,7 +111,7 @@ jobs:
         if: always()
         run: |
           for f in e2e-out/*.png; do echo "IMAGE $(basename "$f")"; base64 -w 4000 "$f"; echo "END"; done
-          grep -E 'VideoMirror|FATAL|AndroidRuntime|org.webrtc' e2e-out/logcat.txt | tail -150 || true
+          grep -E ' (F|E) (DEBUG|libc|rtc|AndroidRuntime|VideoMirror|crash_dump64) ?:|VideoMirror' e2e-out/logcat.txt | tail -120 || true
 
       - uses: actions/upload-artifact@v5
         if: always()

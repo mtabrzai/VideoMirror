@@ -287,6 +287,9 @@ def main():
     crashes = [c for c in crashes if "videomirror" in c]
     for c in crashes[:3]:
         log("CRASH:\n" + c)
+    # For crashes in native code, the reason is in the crash dump.
+    for reason in re.findall(r"Abort message: [^\n]*", log_text)[:3]:
+        log(reason)
     if failure:
         log(f"FAILED: {failure}")
     if failure or crashes:
