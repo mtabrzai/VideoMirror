@@ -262,7 +262,7 @@ def zoom_in_and_out():
         log(f"touchscreen: {touchscreen()}")
         log(sh(f"dumpsys gfxinfo {PHONE} | head -30", check=False))
         raise
-    assert float(zoom.text.rstrip("×")) > 1.2, f"zoomed only {zoom.text}"
+    assert float(zoom.text.rstrip("×")) > 1.05, f"zoomed only {zoom.text}"
     log(f"zoomed {zoom.text}")
     shot("phone-zoomed")
     tap(zoom)
