@@ -160,13 +160,55 @@ def awake():
     return "SCREEN_BRIGHT_WAKE_LOCK" in sh("dumpsys power")
 
 
+def touchscreen():
+    """The input device behind the main screen, for gestures that need more than one finger."""
+    found = {}
+    for device in sh("su 0 getevent -pl").split("add device ")[1:]:
+        path, name = re.search(r"/dev/input/\S+", device), re.search(r'name:\s+"(.*)"', device)
+        reach = re.search(r"ABS_MT_POSITION_Y.*max (\d+)", device)
+        if path and reach:
+            found[name.group(1) if name else ""] = (path.group(0), int(reach.group(1)))
+    assert found, "no touchscreen"
+    # Newer emulators have one for every screen they could have.
+    return found.get("virtio_input_multi_touch_1") or next(iter(found.values()))
+
+
 def spread():
-    """Two fingers that move apart in the middle of the screen, three times. Returns what the tool said about it."""
-    # The tool is slow to start, which muddles the timing of the first movement. Android then smooths it away.
-    script = "count= 1\\nspeed= 1.0\\nstart data >>\\n" + 3 * "PinchZoom(540,900,540,600,540,1000,540,1250,15)\\n"
-    sh(f"printf '{script}' > /sdcard/spread.txt")
-    # Without the pauses, the app would get the whole movement in one go, which doesn't count as one.
-    return sh(f"monkey -v -v -p {PHONE} --throttle 40 -f /sdcard/spread.txt 1 2>&1", check=False)
+    """Two fingers that move apart, around the middle of the screen."""
+    path, reach = touchscreen()
+    middle, near, step = reach // 2, reach * 21 // 1000, reach * 10 // 1000
+    # As a touchscreen reports it: slot 47, finger 57, pressure 58, position 53 and 54, "that's all for now" 0.
+    script = f"""
+e() {{ sendevent {path} $1 $2 $3; }}
+e 3 47 0; e 3 57 101; e 3 58 1024; e 3 53 {middle}; e 3 54 {middle - near}
+e 3 47 1; e 3 57 102; e 3 58 1024; e 3 53 {middle}; e 3 54 {middle + near}
+e 1 330 1; e 0 0 0
+i=0
+while [ $i -lt 14 ]; do
+  i=$((i+1))
+  e 3 47 0; e 3 54 $(({middle - near}-i*{step})); e 3 47 1; e 3 54 $(({middle + near}+i*{step})); e 0 0 0
+done
+e 3 47 0; e 3 57 4294967295; e 3 47 1; e 3 57 4294967295; e 1 330 0; e 0 0 0
+"""
+    file = out / "spread.sh"
+    file.write_text(script)
+    adb("push", str(file), "/data/local/tmp/spread.sh")
+    sh("su 0 sh /data/local/tmp/spread.sh")
+
+
+def zoom_in_and_out():
+    spread()
+    try:
+        zoom = wait(id="zoom", seconds=15)
+    except AssertionError:
+        log(f"touchscreen: {touchscreen()}")
+        log(sh(f"dumpsys gfxinfo {PHONE} | head -30", check=False))
+        raise
+    assert float(zoom.text.rstrip("×")) > 1.2, f"zoomed only {zoom.text}"
+    log(f"zoomed {zoom.text}")
+    shot("phone-zoomed")
+    tap(zoom)
+    wait(id="zoom", gone=True)
 
 
 def wall(up):
@@ -238,23 +280,14 @@ def phone_side():
         tap(wait(id="flip"))
         until(f"{'back' if back else 'front'} camera", lambda: front() != back)
         wait(text="On the TV now")
-    # Older Androids take too long between two taps to make it a double tap.
-    if API >= 33:
-        time.sleep(1)
-        sh("input tap 540 800; sleep 0.05; input tap 540 800")
-        until("back camera, by double tap", lambda: not front())
 
     log("zoom with two fingers, and back with a tap")
-    report = spread()
-    try:
-        zoom = wait(id="zoom", seconds=15)
-    except AssertionError:
-        log(report[-6000:])
-        raise
-    assert float(zoom.text.rstrip("×")) > 1.2, f"zoomed only {zoom.text}"
-    shot("phone-zoomed")
-    tap(zoom)
-    wait(id="zoom", gone=True)
+    zoom_in_and_out()
+    # Older Androids take too long between two taps to make it a double tap.
+    if API >= 33:
+        sh("input tap 540 800; sleep 0.05; input tap 540 800")
+        until("back camera, by double tap", lambda: not front())
+        zoom_in_and_out()
 
     log("sound off and on")
     tap(wait(id="sound"))
