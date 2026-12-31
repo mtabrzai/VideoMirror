@@ -154,17 +154,22 @@ class HomeActivity : AppCompatActivity(), TvLink.Watcher {
     private fun askForAddress() {
         val view = layoutInflater.inflate(R.layout.dialog_address, null)
         val field = view.findViewById<EditText>(R.id.address)
-        val error = view.findViewById<TextView>(R.id.address_error)
+        val note = view.findViewById<TextView>(R.id.address_note)
+        val edge = (24 * resources.displayMetrics.density).toInt()
         val d = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.address_title)
             .setView(view)
+            // Dialogs usually keep far away from the top and bottom, but here the keyboard needs the room.
+            .setBackgroundInsetTop(edge)
+            .setBackgroundInsetBottom(edge)
             .setPositiveButton(R.string.connect, null)
             .setNegativeButton(R.string.cancel, null)
             .create()
         fun go() {
             val address = parseTypedAddress(field.text.toString())
             if (address == null) {
-                error.visibility = View.VISIBLE
+                note.setText(R.string.address_error)
+                note.setTextColor(getColor(com.videomirror.shared.R.color.live))
             } else {
                 d.dismiss()
                 pick(address)
