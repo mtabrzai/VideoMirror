@@ -600,8 +600,6 @@ def main():
     if failure:
         log("the microphone: " + sh(f"cmd appops get {PHONE} RECORD_AUDIO", check=False).strip())
         said = [l for l in log_text.splitlines() if re.search(r"VideoMirror|WebRtcAudio|org\.webrtc", l) and not re.search(r"Renderer|CameraStatistics", l)]
-        native = [l for l in log_text.splitlines() if re.search(r"(?i)audio|record|SetSend|rtp_sender|SetParameters", l) and re.search(r" rtc |org\.webrtc|webrtc|libjingle", l) and not re.search(r"Renderer|CameraStatistics|audio_track_jni|WebRtcAudioTrack", l)]  # TEMPORARY
-        log("TEMPORARY native:\n" + "\n".join(l[:260] for l in native[:400]))
         log("what the apps logged last:\n" + "\n".join(l[:220] for l in said[-60:]))
         log(f"FAILED: {failure}")
     if failure or crashes:

@@ -34,7 +34,6 @@ internal object Webrtc {
             PeerConnectionFactory.InitializationOptions.builder(context.applicationContext).createInitializationOptions(),
         )
         ready = true
-        org.webrtc.Logging.enableLogToDebugOutput(org.webrtc.Logging.Severity.LS_INFO) // TEMPORARY
     }
 
     /** Picture and sound stay on the home network: never over mobile data or a VPN. */

@@ -29,8 +29,8 @@ import org.junit.runner.RunWith
 import org.webrtc.PeerConnection
 import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -56,6 +56,7 @@ class StreamTest {
     @Volatile private var path: CameraSender.Path? = null
     @Volatile private var frontShown: Boolean? = null
     @Volatile private var trouble: CameraSender.Trouble? = null
+    @Volatile private var microphoneAllowed = true
     @Volatile private var pictures = 0
     @Volatile private var stats: PictureStats? = null
     private val tvFrames = Counter()
@@ -98,7 +99,7 @@ class StreamTest {
             override fun onCamera(front: Boolean) { frontShown = front }
             override fun onCameraTrouble(trouble: CameraSender.Trouble) { this@StreamTest.trouble = trouble }
             override fun onPath(state: CameraSender.Path) { path = state }
-        })
+        }, mayUseMicrophone = { microphoneAllowed })
         receiver = MirrorReceiver(app, graphics, tell = { server.send(it) }, events = object : MirrorReceiver.Events {
             override fun onPicture() { pictures++ }
             override fun onStats(stats: PictureStats) { this@StreamTest.stats = stats }
@@ -179,22 +180,32 @@ class StreamTest {
         assertEquals(null, trouble)
     }
 
-    /** The phone's sound as the TV has it: how many packets came in, and how many seconds were played. */
-    private fun sound(): Pair<Long, Double> {
-        val connection = MirrorReceiver::class.java.getDeclaredField("connection").apply { isAccessible = true }
-        var packets = 0L
-        var seconds = 0.0
-        val done = CountDownLatch(1)
-        (connection.get(receiver) as PeerConnection).getStats { report ->
-            for (s in report.statsMap.values) if (s.type == "inbound-rtp" && s.members["kind"] == "audio") {
-                packets += (s.members["packetsReceived"] as Number).toLong()
-                seconds += (s.members["totalSamplesDuration"] as? Number)?.toDouble() ?: 0.0
+    /** Sound that arrived at the TV. */
+    private class Sound(val packets: Long, val secondsPlayed: Double)
+
+    private inline fun <reified T> MirrorReceiver.part(name: String) =
+        MirrorReceiver::class.java.getDeclaredField(name).apply { isAccessible = true }.get(this) as T
+
+    /** Null while there's no connection, for example when a new one is about to take over. */
+    private fun sound(): Sound? {
+        val answer = CompletableFuture<Sound?>()
+        // On the receiver's own thread, so that the connection can't go away in the middle.
+        receiver.part<Worker>("worker").run {
+            val pc = receiver.part<PeerConnection?>("connection") ?: return@run answer.complete(null).let {}
+            pc.getStats { report ->
+                val streams = report.statsMap.values.filter { it.type == "inbound-rtp" && it.members["kind"] == "audio" }.map { it.members }
+                answer.complete(
+                    Sound(
+                        streams.sumOf { (it["packetsReceived"] as Number).toLong() },
+                        streams.sumOf { (it["totalSamplesDuration"] as? Number)?.toDouble() ?: 0.0 },
+                    ),
+                )
             }
-            done.countDown()
         }
-        assertTrue("no numbers", done.await(5, TimeUnit.SECONDS))
-        return packets to seconds
+        return runCatching { answer.get(3, TimeUnit.SECONDS) }.getOrNull()
     }
+
+    private fun awaitSound() = await("sound that plays on the TV") { sound()?.let { it.packets > 50 && it.secondsPlayed > 1 } == true }
 
     private val microphoneIsOpen get() = app.getSystemService(AudioManager::class.java).activeRecordingConfigurations.isNotEmpty()
 
@@ -209,20 +220,37 @@ class StreamTest {
         await("the picture") { tvFrames.count.get() > 15 }
         Thread.sleep(1_000)
         assertFalse("the microphone must be off while the sound is", microphoneIsOpen)
-        assertEquals("nothing may be sent of it", 0L, sound().first)
+        assertEquals("nothing may be sent of it", 0L, sound()!!.packets)
 
         sender.setLive(live = true, mic = true)
-        await("sound that plays on the TV") { sound().let { (packets, seconds) -> packets > 50 && seconds > 1 } }
+        awaitSound()
         assertTrue("the microphone must be on", microphoneIsOpen)
 
         sender.setLive(live = true, mic = false)
         await("the microphone to go off") { !microphoneIsOpen }
         Thread.sleep(1_000)
-        val stopped = sound().first
+        val stopped = sound()!!.packets
         val frames = tvFrames.count.get()
         Thread.sleep(1_500)
-        assertEquals("the sound must stop", stopped, sound().first)
+        assertEquals("the sound must stop", stopped, sound()!!.packets)
         assertTrue("the picture must carry on", tvFrames.count.get() > frames)
+    }
+
+    @Test fun soundWorksWhenTheMicrophoneIsAllowedAfterConnecting() {
+        microphoneAllowed = false
+        sender.openCamera(useFront = true, Quality.HD)
+        pair()
+        await("the path") { path == CameraSender.Path.OPEN }
+        // Start without sound first, and then with it.
+        sender.setLive(live = true, mic = false)
+        await("the picture") { tvFrames.count.get() > 15 }
+        assertEquals(0L, sound()!!.packets)
+
+        microphoneAllowed = true
+        sender.setLive(live = true, mic = true)
+        awaitSound()
+        val frames = tvFrames.count.get()
+        await("the picture next to it") { tvFrames.count.get() > frames + 15 }
     }
 
     @Test fun pictureComesBackAfterTheLinkIsMadeAgain() {

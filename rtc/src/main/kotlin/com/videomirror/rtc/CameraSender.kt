@@ -1,6 +1,8 @@
 package com.videomirror.rtc
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.MediaRecorder
 import com.videomirror.core.Msg
 import com.videomirror.core.msg
@@ -59,6 +61,7 @@ class CameraSender(
     /** Sends a control message to the TV. */
     private val tell: (Msg) -> Unit,
     private val events: Events,
+    private val mayUseMicrophone: () -> Boolean = { context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
 ) {
     interface Events {
         /** The camera is running. */
@@ -247,7 +250,8 @@ class CameraSender(
     fun setLive(live: Boolean, mic: Boolean) = worker.run {
         this.live = live
         this.mic = mic
-        feed()
+        // The first time, people allow the microphone only after connecting. The path for sound is added then.
+        if (live && mic && connection != null && audioSender == null && mayUseMicrophone()) open() else feed()
     }
 
     private fun feed() {
@@ -256,8 +260,7 @@ class CameraSender(
         val sound = live && mic
         sender.setTrack(if (sound) audioTrack else null, false)
         // Taking the track away only mutes: WebRTC would keep the microphone open and send silence.
-        // It lets go of the microphone when the stream isn't active, and opens it anew when it is,
-        // which also matters when people allow the microphone only after connecting.
+        // It lets go of the microphone when the stream isn't active.
         val p = sender.parameters
         p.encodings.forEach { it.active = sound }
         sender.setParameters(p)
@@ -272,10 +275,10 @@ class CameraSender(
         connection = pc
         val sendOnly = RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY, listOf(STREAM))
         val video = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, sendOnly)
-        val audio = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, sendOnly)
         chooseCodec(video)
         videoSender = video.sender
-        audioSender = audio.sender
+        // WebRTC prepares the microphone while connecting. If that isn't allowed yet, it fails and never tries again.
+        if (mayUseMicrophone()) audioSender = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, sendOnly).sender
         // Start sharp instead of climbing up from a blur. Home Wi-Fi can take it, and it backs off if not.
         pc.setBitrate(200_000, 2_500_000, Quality.FULL_HD.maxBitrate + 200_000)
         feed()
