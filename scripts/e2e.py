@@ -3,12 +3,12 @@
 
     python3 scripts/e2e.py <tv-debug.apk> <phone-debug.apk> <output folder> [<tv-releaseTest.apk> <phone-releaseTest.apk>]
     python3 scripts/e2e.py --tv <tv-releaseTest.apk> <output folder>
-    python3 scripts/e2e.py --wifi
+    python3 scripts/e2e.py --streaming <rtc-debug-androidTest.apk>
 
 Checks each step on the screen and saves screenshots. Needs adb and a running emulator.
 The second part of the first form, with the release builds, needs Android 11 or later.
 The second form is for a TV emulator, and uses nothing but the buttons of a TV remote.
-The third form only waits until the emulator is on its simulated Wi-Fi.
+The third form runs the streaming tests. On your own device, ./gradlew :rtc:connectedDebugAndroidTest does the same.
 """
 import pathlib, re, struct, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -16,8 +16,8 @@ import xml.etree.ElementTree as ET
 TV, PHONE = "com.videomirror.tv", "com.videomirror.remote"
 CODE = "BCDF"
 ON_TV = sys.argv[1] == "--tv"
-ONLY_WIFI = sys.argv[1] == "--wifi"
-out = pathlib.Path("." if ONLY_WIFI else sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
+ONLY_STREAMING = sys.argv[1] == "--streaming"
+out = pathlib.Path("." if ONLY_STREAMING else sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
 started = time.time()
 
 
@@ -36,11 +36,14 @@ def install(*args):
     """Now and then a test device hangs here, and works on the next try."""
     for again in (True, True, False):
         try:
-            return adb("install", "-t", *args, timeout=120)
+            # Copying the file first takes longer, but old Androids hang less often that way.
+            return adb("install", "--no-streaming", "-t", *args, timeout=120)
         except subprocess.TimeoutExpired:
             if not again:
                 raise
             log("the device hangs while installing, trying again")
+            adb("reconnect", "device", check=False, timeout=30)
+            adb("wait-for-device", timeout=60)
 
 
 def sh(command, **kw):
@@ -600,10 +603,19 @@ def remote_only(port=18772):
     wait(id="code", gone=True)
 
 
+def streaming_tests(apk):
+    """The tests in rtc/src/androidTest: the real camera, video and network, without the screens of the apps."""
+    install(apk)
+    report = sh("am instrument -w com.videomirror.rtc.test/androidx.test.runner.AndroidJUnitRunner", check=False, timeout=900)
+    print(report)
+    if not re.search(r"^OK \([1-9]\d* tests?\)", report, re.M):
+        sys.exit("the streaming tests failed")
+
+
 def main():
     wait_for_wifi()
-    if ONLY_WIFI:
-        return
+    if ONLY_STREAMING:
+        return streaming_tests(sys.argv[2])
     for app in (TV, PHONE):
         adb("uninstall", app, check=False)
     for app in sys.argv[2:3] if ON_TV else sys.argv[1:3]:
