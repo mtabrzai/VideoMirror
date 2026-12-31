@@ -26,11 +26,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:defaultFocusHighlightEnabled="false"
-        android:focusable="true"
         android:paddingHorizontal="58dp"
-        android:paddingVertical="32dp"
-        tools:targetApi="26">
+        android:paddingVertical="32dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -111,12 +108,18 @@
                     android:text="@string/step_code" />
             </LinearLayout>
 
+            <!-- Has the focus at first, so that a stray OK does nothing and a screen reader reads out the code -->
             <com.videomirror.tv.CodeView
                 android:id="@+id/code"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="44dp"
-                android:layout_marginTop="14dp" />
+                android:layout_marginTop="14dp"
+                android:defaultFocusHighlightEnabled="false"
+                android:focusable="true"
+                android:nextFocusUp="@id/forget"
+                android:nextFocusRight="@id/forget"
+                tools:targetApi="26" />
         </LinearLayout>
 
         <LinearLayout
@@ -188,6 +191,8 @@
             android:layout_height="40dp"
             android:layout_gravity="end|top"
             android:background="@drawable/quiet_button"
+            android:nextFocusLeft="@id/code"
+            android:nextFocusDown="@id/code"
             android:paddingHorizontal="18dp"
             android:text="@string/forget"
             android:textAllCaps="false"

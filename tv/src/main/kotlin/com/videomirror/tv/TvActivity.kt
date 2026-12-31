@@ -98,8 +98,7 @@ open class TvActivity : ComponentActivity() {
 
         findViewById<TextView>(R.id.step_choose).text = getString(R.string.step_choose, me.name)
         findViewById<View>(R.id.forget).setOnClickListener { askToForget() }
-        // Start on the page itself, so a stray OK doesn't press the button.
-        findViewById<View>(R.id.lobby).requestFocus()
+        findViewById<View>(R.id.code).requestFocus()
         onBackPressedDispatcher.addCallback(this, back)
         show()
     }
@@ -251,7 +250,9 @@ open class TvActivity : ComponentActivity() {
         // There's always a card to say what's going on, unless the picture itself is there.
         at<View>(R.id.card).show(!lobby && !picture)
         at<View>(R.id.scrim).show(s is Seat.Held)
-        at<View>(R.id.forget).show(lobby && !phones.isEmpty())
+        val forget = at<View>(R.id.forget)
+        forget.show(lobby && !phones.isEmpty())
+        if (lobby && !forget.isFocused) at<View>(R.id.code).requestFocus()
         val (title, text, busy) = when {
             // Said before anything else: a phone that's taking a break also goes quiet.
             camera.text("why") == "away" -> Triple(R.string.paused_title, R.string.paused_text, false)

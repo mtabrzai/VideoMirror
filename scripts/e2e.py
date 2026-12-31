@@ -320,7 +320,6 @@ def remote_only(port=18772):
     sh("input keyevent DPAD_CENTER")
     time.sleep(1)
     assert not find(screen(), "Forget all paired phones?"), "OK alone must not open the question"
-    sh("input keyevent DPAD_RIGHT")
     sh("input keyevent DPAD_UP")
     time.sleep(1)
     shot("tv-forget")
@@ -328,7 +327,12 @@ def remote_only(port=18772):
     wait(text="Forget all paired phones?")
     time.sleep(1)
     shot("tv-forget-question")
-    tap(wait(text="Forget phones"))
+    # The question starts on one of its two buttons, so go to the end of the row.
+    sh("input keyevent DPAD_RIGHT")
+    sh("input keyevent DPAD_RIGHT")
+    time.sleep(1)
+    shot("tv-forget-yes")
+    sh("input keyevent DPAD_CENTER")
     wait(text="Forget paired phones", gone=True)
     fresh = wait(text="Code: ").desc
     assert fresh != code, "the code must change"
