@@ -598,6 +598,9 @@ def main():
     for reason in re.findall(r"Abort message: [^\n]*", log_text)[:3]:
         log(reason)
     if failure:
+        log("the microphone: " + sh(f"cmd appops get {PHONE} RECORD_AUDIO", check=False).strip())
+        said = [l for l in log_text.splitlines() if re.search(r"VideoMirror|WebRtcAudio|org\.webrtc", l)]
+        log("what the apps logged last:\n" + "\n".join(l[:220] for l in said[-60:]))
         log(f"FAILED: {failure}")
     if failure or crashes:
         sys.exit(1)
