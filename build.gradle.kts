@@ -59,7 +59,7 @@ subprojects {
 
             buildTypes {
                 getByName("debug") {
-                    // Emulators are x86_64.
+                    // Phone emulators are x86_64.
                     ndk.abiFilters += listOf("x86_64", "arm64-v8a", "armeabi-v7a")
                 }
                 getByName("release") {
@@ -73,7 +73,7 @@ subprojects {
                 create("releaseTest") {
                     initWith(getByName("release"))
                     ndk.abiFilters.clear()
-                    ndk.abiFilters += "x86_64"
+                    ndk.abiFilters += listOf("x86_64", "x86") // TV emulators are x86.
                     signingConfig = signingConfigs.getByName("debug")
                     matchingFallbacks += "release"
                 }

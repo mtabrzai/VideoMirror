@@ -2,15 +2,18 @@
 """Drives the real TV app and the real phone app on one emulator, the way people would.
 
     python3 scripts/e2e.py <tv-debug.apk> <phone-debug.apk> <output folder> [<tv-releaseTest.apk> <phone-releaseTest.apk>]
+    python3 scripts/e2e.py --tv <tv-releaseTest.apk> <output folder>
 
 Checks each step on the screen and saves screenshots. Needs adb and a running emulator.
-The second part, with the release builds, needs Android 11 or later.
+The second part of the first form, with the release builds, needs Android 11 or later.
+The second form is for a TV emulator, and uses nothing but the buttons of a TV remote.
 """
 import pathlib, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 TV, PHONE = "com.videomirror.tv", "com.videomirror.remote"
 CODE = "BCDF"
+ON_TV = sys.argv[1] == "--tv"
 out = pathlib.Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
 started = time.time()
 
@@ -284,8 +287,63 @@ def tv_side(gradle_port=18772):
     wait(id="code", gone=True)
 
 
+def remote_only(port=18772):
+    """The TV app on a real TV system, where the only way to do anything is the remote."""
+    log("--- TV app on a TV")
+    name_device("Living room TV")
+    # The way the TV's own home screen starts apps.
+    sh(f"monkey -p {TV} -c android.intent.category.LEANBACK_LAUNCHER 1")
+    code = wait(text="Code: ", seconds=90).desc
+    wait(text="Living room TV", id="address")
+    time.sleep(2)
+    shot("tv-lobby")
+
+    def visit():
+        adb("forward", f"tcp:{port}", "tcp:8772")
+        letters = code.replace("Code:", "").replace(" ", "")
+        return subprocess.Popen(["./gradlew", "-q", ":core:fakePhone", f"--args=127.0.0.1 {port} {letters}"])
+
+    log("Back asks first, then disconnects the phone")
+    t = now()
+    ben = visit()
+    wait(text="Ben's phone is connected", seconds=120)
+    shot("tv-connected")
+    sh("input keyevent BACK")
+    wait(text="Press Back again")
+    sh("input keyevent BACK")
+    heard("seat empty", t)
+    wait(id="code")
+    ben.wait(60)
+
+    log("forget all phones, with the arrows and OK")
+    wait(text="Forget paired phones")
+    sh("input keyevent DPAD_CENTER")
+    time.sleep(1)
+    assert not find(screen(), "Forget all paired phones?"), "OK alone must not open the question"
+    sh("input keyevent DPAD_RIGHT")
+    sh("input keyevent DPAD_UP")
+    time.sleep(1)
+    shot("tv-forget")
+    sh("input keyevent DPAD_CENTER")
+    wait(text="Forget all paired phones?")
+    time.sleep(1)
+    shot("tv-forget-question")
+    tap(wait(text="Forget phones"))
+    wait(text="Forget paired phones", gone=True)
+    fresh = wait(text="Code: ").desc
+    assert fresh != code, "the code must change"
+
+    log("Back leaves the app, and the code is still the same afterwards")
+    sh("input keyevent HOME")
+    time.sleep(3)
+    sh(f"monkey -p {TV} -c android.intent.category.LEANBACK_LAUNCHER 1")
+    assert wait(text="Code: ").desc == fresh, "the code must stay while someone may be typing it"
+    sh("input keyevent BACK")
+    wait(id="code", gone=True)
+
+
 def main():
-    for app in sys.argv[1:3]:
+    for app in sys.argv[2:3] if ON_TV else sys.argv[1:3]:
         adb("install", "-r", "-g", "-t", app, timeout=300)
     sh("logcat -c", check=False)
     sh("settings put global window_animation_scale 0")
@@ -297,10 +355,13 @@ def main():
     sh("settings put global cached_apps_freezer disabled")
     failure = None
     try:
-        phone_side()
-        # Screens beyond the first can only be driven since Android 11.
-        if API >= 30 and len(sys.argv) > 5:
-            tv_side()
+        if ON_TV:
+            remote_only()
+        else:
+            phone_side()
+            # Screens beyond the first can only be driven since Android 11.
+            if API >= 30 and len(sys.argv) > 5:
+                tv_side()
     except (AssertionError, RuntimeError) as e:
         failure = e
     log_text = sh("logcat -d", check=False)
