@@ -15,7 +15,9 @@ concurrency:
 
 jobs:
   build:
-    name: Build, unit tests and lint
+    name: Build and unit tests
+    # A push to a branch with an open pull request would otherwise run everything twice.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -32,9 +34,6 @@ jobs:
       - name: Build both apps
         run: ./gradlew :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease :phone:bundleRelease :rtc:assembleDebugAndroidTest
 
-      - name: Lint
-        run: ./gradlew :tv:lintRelease :phone:lintRelease
-
       - name: Check the release builds
         run: python3 scripts/check_release.py
 
@@ -46,12 +45,23 @@ jobs:
             */build/outputs/apk/**/*.apk
             */build/outputs/bundle/**/*.aab
           retention-days: 14
-      - uses: actions/upload-artifact@v5
-        if: failure()
+
+  lint:
+    name: Lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
-          name: build-reports
-          path: "*/build/reports/"
-          retention-days: 7
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew :tv:lintRelease :phone:lintRelease --continue
+      - name: Findings
+        if: always()
+        run: cat */build/reports/lint-results-release.txt
 
   device:
     name: Both apps on Android ${{ matrix.android }}
@@ -96,6 +106,12 @@ jobs:
           script: |
             ./gradlew :rtc:connectedDebugAndroidTest
             python3 scripts/e2e.py apps/tv/build/outputs/apk/debug/tv-debug.apk apps/phone/build/outputs/apk/debug/phone-debug.apk e2e-out
+
+      - name: Print the screenshots
+        if: always()
+        run: |
+          for f in e2e-out/*.png; do echo "IMAGE $(basename "$f")"; base64 -w 4000 "$f"; echo "END"; done
+          grep -E 'VideoMirror|FATAL|AndroidRuntime|org.webrtc' e2e-out/logcat.txt | tail -150 || true
 
       - uses: actions/upload-artifact@v5
         if: always()
