@@ -45,8 +45,8 @@ class Node:
 
 
 def screen(display=None):
-    """Everything on the screen now, or on every screen when [display] is given."""
-    flags = "--windows --compressed" if display is not None else "--compressed"
+    """Everything on the screen now. With a second screen, 0 is the main one and anything else the second."""
+    flags = "--windows --compressed" if display == 0 else "--compressed"
     sh("rm -f /sdcard/ui.xml", check=False)
     sh(f"uiautomator dump {flags} /sdcard/ui.xml", check=False)
     text = sh("cat /sdcard/ui.xml", check=False)
@@ -54,9 +54,10 @@ def screen(display=None):
         root = ET.fromstring(text[text.index("<"):])
     except (ValueError, ET.ParseError):
         return []
-    if display is None:
-        return [Node(e, 0) for e in root.iter("node")]
-    return [Node(e, int(d.get("id"))) for d in root.iter("display") for e in d.iter("node") if int(d.get("id")) == display]
+    if display == 0:
+        return [Node(e, 0) for d in root.iter("display") if d.get("id") == "0" for e in d.iter("node")]
+    # Android lists no windows for simulated screens, but it does show the active window wherever that is.
+    return [Node(e, display or 0) for e in root.iter("node")]
 
 
 def find(nodes, text=None, id=None):
@@ -70,6 +71,8 @@ def wait(text=None, id=None, seconds=40, display=None, gone=False):
     what = f"{'no ' if gone else ''}{text or id}"
     end = time.time() + seconds
     nodes = []
+    if display:
+        sh(f"input -d {display} tap 270 330")  # An empty spot, to make this screen the active one.
     while time.time() < end:
         nodes = screen(display)
         n = find(nodes, text, id)
