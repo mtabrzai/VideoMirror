@@ -26,7 +26,7 @@
     <string name="address_title">TV\'s address</string>
     <string name="address_note">It\'s at the bottom of the TV screen.</string>
     <string name="address_hint">192.168.1.20</string>
-    <string name="address_error">That\'s not a TV\'s address. It has four numbers with dots in between.</string>
+    <string name="address_error">That needs four numbers with dots, like 192.168.1.20.</string>
 
     <!-- Connecting. %1$s is the TV's name -->
     <string name="connecting">Connecting to %1$s…</string>
