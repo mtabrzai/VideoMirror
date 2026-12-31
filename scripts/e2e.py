@@ -161,11 +161,11 @@ def awake():
 
 
 def spread():
-    """Two fingers that move apart in the middle of the screen."""
+    """Two fingers that move apart in the middle of the screen. Returns what the tool said about it."""
     script = "count= 1\\nspeed= 1.0\\nstart data >>\\nPinchZoom(540,900,540,500,540,1000,540,1300,20)\\n"
     sh(f"printf '{script}' > /sdcard/spread.txt")
     # Without the pauses, the app would get the whole movement in one go, which doesn't count as one.
-    sh(f"monkey -p {PHONE} --throttle 30 -f /sdcard/spread.txt 1")
+    return sh(f"monkey -v -v -p {PHONE} --throttle 30 -f /sdcard/spread.txt 1 2>&1", check=False)
 
 
 def wall(up):
@@ -244,8 +244,12 @@ def phone_side():
         until("back camera, by double tap", lambda: not front())
 
     log("zoom with two fingers, and back with a tap")
-    spread()
-    zoom = wait(id="zoom")
+    report = spread()
+    try:
+        zoom = wait(id="zoom", seconds=15)
+    except AssertionError:
+        log(report[-6000:])
+        raise
     assert float(zoom.text.rstrip("×")) > 1.2, f"zoomed only {zoom.text}"
     shot("phone-zoomed")
     tap(zoom)
@@ -307,7 +311,8 @@ def phone_side():
     wait(id="address")
     sh("input text 10.0")
     tap(wait(id="button1"))
-    wait(text="doesn't look like the address")
+    wait(text="not a TV's address")
+    assert find(screen(), id="address"), "the field must stay in view above the keyboard"
     shot("phone-large-address")
     sh("input keyevent DEL DEL DEL DEL")
     sh(f"input text {address}")
