@@ -16,8 +16,9 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
+            android:minHeight="64dp"
             android:orientation="horizontal">
 
             <ImageView
@@ -77,9 +78,10 @@
         <LinearLayout
             android:id="@+id/looking"
             android:layout_width="match_parent"
-            android:layout_height="76dp"
+            android:layout_height="wrap_content"
             android:background="@drawable/field"
             android:gravity="center_vertical"
+            android:minHeight="76dp"
             android:orientation="horizontal"
             android:paddingHorizontal="20dp">
 
@@ -143,7 +145,8 @@
             android:id="@+id/scan"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="wrap_content"
+            android:minHeight="60dp"
             android:text="@string/scan"
             android:textSize="16sp"
             app:cornerRadius="18dp"
@@ -155,8 +158,9 @@
             android:id="@+id/type_address"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
+            android:minHeight="56dp"
             android:text="@string/type_address"
             android:textSize="16sp"
             app:icon="@drawable/ic_keyboard"

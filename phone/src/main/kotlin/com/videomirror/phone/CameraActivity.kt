@@ -117,6 +117,7 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
         at<View>(R.id.flip).visibility = if (camera.hasBothCameras()) View.VISIBLE else View.INVISIBLE
         at<View>(R.id.sound).setOnClickListener { toggleSound() }
         at<View>(R.id.more).setOnClickListener { showMore() }
+        at<View>(R.id.zoom).setOnClickListener { camera.zoom = 1f; showZoom() }
         at<View>(R.id.allow).setOnClickListener { askForCamera() }
         gestures()
         arrange(resources.configuration)
@@ -210,6 +211,7 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
         prefs.edit().putBoolean("front", front).apply()
         preview.setMirror(front)
         at<View>(R.id.trouble).visibility = View.GONE
+        showZoom()
         feed()
     }
 
@@ -233,13 +235,13 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
         val pinch = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(d: ScaleGestureDetector): Boolean {
                 camera.zoom *= d.scaleFactor
-                at<TextView>(R.id.zoom).apply {
-                    text = String.format(Locale.getDefault(), "%.1f×", camera.zoom)
-                    visibility = View.VISIBLE
-                }
-                main.removeCallbacks(hideZoom)
-                main.postDelayed(hideZoom, 1_200)
+                showZoom()
                 return true
+            }
+
+            override fun onScaleEnd(d: ScaleGestureDetector) {
+                if (camera.zoom < 1.05f) camera.zoom = 1f
+                showZoom()
             }
         })
         val taps = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
@@ -253,7 +255,14 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
         }
     }
 
-    private val hideZoom = Runnable { at<View>(R.id.zoom).visibility = View.GONE }
+    private fun showZoom() {
+        val times = String.format(Locale.getDefault(), "%.1f", camera.zoom)
+        at<TextView>(R.id.zoom).apply {
+            text = getString(R.string.zoom, times)
+            contentDescription = getString(R.string.zoom_reset, times)
+            visibility = if (camera.zoom > 1f) View.VISIBLE else View.GONE
+        }
+    }
 
     // ---- Going live ----
 

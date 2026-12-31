@@ -64,6 +64,9 @@
     <string name="stop">Stop</string>
     <string name="flip">Switch camera</string>
     <string name="more">Picture settings</string>
+    <!-- %1$s is a number, such as 2.5 -->
+    <string name="zoom">%1$s×</string>
+    <string name="zoom_reset">Zoomed in %1$s times. Show the whole picture</string>
     <string name="sound_turn_on">Turn sound on</string>
     <string name="sound_turn_off">Turn sound off</string>
     <string name="sound_is_on">Sound is on</string>

@@ -44,16 +44,17 @@
             <!-- The weights let a long TV name shrink instead of pushing the button off the screen -->
             <FrameLayout
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginHorizontal="10dp"
                 android:layout_weight="1">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
                     android:accessibilityLiveRegion="polite"
                     android:background="@drawable/pill"
                     android:gravity="center_vertical"
+                    android:minHeight="48dp"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp">
 
@@ -119,20 +120,6 @@
                 app:tint="@color/text" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/zoom"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:background="@drawable/pill"
-            android:importantForAccessibility="no"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="10dp"
-            android:textColor="@color/text"
-            android:textSize="20sp"
-            android:visibility="gone"
-            tools:text="2.0×" />
-
         <LinearLayout
             android:id="@+id/notes"
             android:layout_width="wrap_content"
@@ -185,6 +172,21 @@
                 android:textColor="@color/text"
                 android:textSize="15sp"
                 android:visibility="gone" />
+
+            <!-- Shown while zoomed in. A tap goes back to the whole picture. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/zoom"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:minHeight="48dp"
+                android:textColor="@color/text"
+                android:textSize="17sp"
+                android:visibility="gone"
+                app:backgroundTint="@color/ink_glass"
+                tools:text="2.0×"
+                tools:visibility="visible" />
         </LinearLayout>
 
         <LinearLayout
@@ -271,8 +273,9 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/allow"
                 android:layout_width="wrap_content"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
+                android:minHeight="56dp"
                 android:text="@string/permission_allow"
                 android:textSize="16sp" />
         </LinearLayout>
