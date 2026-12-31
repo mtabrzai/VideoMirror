@@ -94,9 +94,15 @@ object TvFinder {
     }
 
     /** Finds one TV that this phone knows, wherever it is now. */
-    fun find(tvId: String, forMs: Long = 2_000, udpPort: Int = Wire.PORT, prepare: (DatagramSocket) -> Unit = {}): TvAddress? {
+    fun find(
+        tvId: String,
+        forMs: Long = 2_000,
+        udpPort: Int = Wire.PORT,
+        prepare: (DatagramSocket) -> Unit = {},
+        targets: () -> List<InetAddress> = ::broadcastAddresses,
+    ): TvAddress? {
         var found: TvAddress? = null
-        scan(forMs, udpPort, prepare, done = { found != null }) { if (it.tv?.id == tvId) found = it }
+        scan(forMs, udpPort, prepare, targets, done = { found != null }) { if (it.tv?.id == tvId) found = it }
         return found
     }
 

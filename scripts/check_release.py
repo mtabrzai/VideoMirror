@@ -52,7 +52,7 @@ for app, package in (("tv", "com.videomirror.tv"), ("phone", "com.videomirror.re
     else:
         check("asks for the camera and microphone", {camera, mic} <= permissions)
         check("isn't limited to TVs", "android.software.leanback" not in badging)
-    odd = {p for p in permissions if p.split(".")[-1] not in ("INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_WIFI_STATE", "WAKE_LOCK", "CAMERA", "RECORD_AUDIO", "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")}
+    odd = {p for p in permissions if p.split(".")[-1] not in ("INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_WIFI_STATE", "CHANGE_WIFI_MULTICAST_STATE", "WAKE_LOCK", "CAMERA", "RECORD_AUDIO", "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")}
     check("no unexpected permissions", not odd, ", ".join(sorted(odd)))
 
 sys.exit(1 if failures else 0)

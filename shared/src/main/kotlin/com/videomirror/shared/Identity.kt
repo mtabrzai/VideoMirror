@@ -51,4 +51,8 @@ class TvStore(context: Context) : KnownTvs {
     override fun token(tvId: String) = secrets.get(tvId)
     override fun remember(tv: Peer, token: ByteArray) = secrets.put(tv, token)
     fun knows(tvId: String) = secrets.get(tvId) != null
+
+    /** Remembers where a TV was, to look there first next time. Some routers don't pass on questions to everyone. */
+    fun sawAt(tvId: String, host: String) = secrets.prefs.edit().putString("host.$tvId", host).apply()
+    fun lastSeenAt(): List<String> = secrets.prefs.all.filterKeys { it.startsWith("host.") }.values.filterIsInstance<String>()
 }

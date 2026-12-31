@@ -56,6 +56,16 @@ class HomeNetwork(context: Context) {
     }
 }
 
+/** Lets the TV hear phones that ask the whole network whether there's a TV. Some Wi-Fi chips skip such messages otherwise. */
+class OpenEar(context: Context) {
+    private val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+    private val lock = wifi.createMulticastLock("videomirror:find").apply { setReferenceCounted(false) }
+
+    var on: Boolean
+        get() = lock.isHeld
+        set(value) { if (value) lock.acquire() else if (lock.isHeld) lock.release() }
+}
+
 /** Keeps the Wi-Fi radio from napping between packets, which would make the picture stutter. */
 class WifiBoost(context: Context) {
     private val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager

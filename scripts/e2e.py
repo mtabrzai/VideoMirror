@@ -277,9 +277,11 @@ def tv_side(gradle_port=18772):
     wait(id="code", display=0)
 
     log("back leaves the app")
-    press("BACK")
-    wait(id="code", gone=True, display=0)
     sh("settings delete global overlay_display_devices")
+    time.sleep(3)
+    wait(id="code")
+    sh("input keyevent BACK")
+    wait(id="code", gone=True)
 
 
 def main():

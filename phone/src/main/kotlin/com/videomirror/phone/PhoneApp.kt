@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import com.videomirror.core.LinkState
+import com.videomirror.core.LocalAddress
 import com.videomirror.core.Msg
 import com.videomirror.core.PhoneClient
 import com.videomirror.core.TvAddress
@@ -16,6 +17,7 @@ import com.videomirror.core.TvFinder
 import com.videomirror.shared.HomeNetwork
 import com.videomirror.shared.Identity
 import com.videomirror.shared.TvStore
+import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArraySet
 
 class PhoneApp : Application() {
@@ -54,8 +56,12 @@ class TvLink(context: Context) {
             override fun onProblem(t: Throwable) { android.util.Log.e("VideoMirror", "problem", t) }
         },
         newSocket = network::socket,
-        find = { id -> TvFinder.find(id, prepare = network::tie) },
+        find = { id -> TvFinder.find(id, prepare = network::tie, targets = ::whereToLook) },
     )
+
+    /** Everyone on the Wi-Fi, and the places where known TVs were last time. */
+    fun whereToLook(): List<InetAddress> =
+        TvFinder.broadcastAddresses() + tvs.lastSeenAt().filter(LocalAddress::isPrivate).map(InetAddress::getByName)
 
     /** Calls to [connect] that the client hasn't started on yet. */
     private var ahead = 0
@@ -65,6 +71,7 @@ class TvLink(context: Context) {
         if (next is LinkState.Connecting && ahead > 0) ahead--
         if (ahead > 0) return
         state = next
+        if (next is LinkState.On) next.tv.tv?.let { tvs.sawAt(it.id, next.tv.host) }
         watchers.forEach { it.onLink(next) }
     }
 

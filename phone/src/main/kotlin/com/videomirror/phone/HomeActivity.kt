@@ -109,7 +109,7 @@ class HomeActivity : AppCompatActivity(), TvLink.Watcher {
             var sweeps = 0
             while (mine == searching) {
                 val seen = HashSet<String>()
-                TvFinder.scan(SWEEP, prepare = link.network::tie, done = { mine != searching }) { tv ->
+                TvFinder.scan(SWEEP, prepare = link.network::tie, targets = link::whereToLook, done = { mine != searching }) { tv ->
                     seen += tv.tv!!.id
                     runOnUiThread { if (mine == searching) { found[tv.tv!!.id] = tv; show(true, waited = false) } }
                 }

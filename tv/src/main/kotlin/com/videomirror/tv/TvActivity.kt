@@ -32,6 +32,7 @@ import com.videomirror.rtc.MirrorReceiver
 import com.videomirror.rtc.PictureStats
 import com.videomirror.shared.HomeNetwork
 import com.videomirror.shared.Identity
+import com.videomirror.shared.OpenEar
 import com.videomirror.shared.PhoneStore
 import com.videomirror.shared.WifiBoost
 import org.webrtc.RendererCommon
@@ -45,6 +46,7 @@ open class TvActivity : ComponentActivity() {
     private lateinit var phones: PhoneStore
     private lateinit var network: HomeNetwork
     private lateinit var wifi: WifiBoost
+    private lateinit var ear: OpenEar
     private lateinit var graphics: Graphics
     private lateinit var receiver: MirrorReceiver
     private lateinit var video: SurfaceViewRenderer
@@ -68,6 +70,7 @@ open class TvActivity : ComponentActivity() {
         phones = PhoneStore(this)
         network = HomeNetwork(this)
         wifi = WifiBoost(this)
+        ear = OpenEar(this)
         code = savedInstanceState?.getString(CODE) ?: firstCode()
 
         graphics = Graphics()
@@ -132,6 +135,7 @@ open class TvActivity : ComponentActivity() {
             try { tv.start() } catch (e: java.io.IOException) { main.post { problem(e) } }
         }
         beacon = TvBeacon(me, tcpPort = { tv.port }).also { it.start() }
+        ear.on = true
         watching = network.watch { showAddress() }
         showAddress()
     }
@@ -140,6 +144,7 @@ open class TvActivity : ComponentActivity() {
         if (server == null) return
         watching?.close()
         beacon?.stop()
+        ear.on = false
         server?.stop()
         server = null
         empty()
