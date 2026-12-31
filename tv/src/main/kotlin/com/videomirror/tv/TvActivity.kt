@@ -75,7 +75,13 @@ open class TvActivity : ComponentActivity() {
 
         graphics = Graphics()
         video = findViewById(R.id.video)
-        video.init(graphics.context, null)
+        video.init(graphics.context, object : RendererCommon.RendererEvents {
+            override fun onFirstFrameRendered() {}
+            override fun onFrameResolutionChanged(width: Int, height: Int, rotation: Int) {
+                val wide = (width > height) == (rotation % 180 == 0)
+                Log.i(TAG, if (wide) "picture is wide" else "picture is upright")
+            }
+        })
         video.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
         receiver = MirrorReceiver(
             this, graphics,
@@ -348,6 +354,7 @@ open class TvActivity : ComponentActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+            .getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus()
     }
 
     // ---- Sound ----
