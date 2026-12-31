@@ -28,8 +28,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Pairing and connection tests
-        run: ./gradlew :core:test
+      - name: Pairing, connection and QR code tests
+        run: ./gradlew :core:test :phone:testDebugUnitTest
 
       - name: Build both apps
         run: ./gradlew :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease :tv:assembleReleaseTest :phone:assembleReleaseTest :phone:bundleRelease

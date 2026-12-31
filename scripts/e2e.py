@@ -87,6 +87,17 @@ def wait(text=None, id=None, seconds=40, display=None, gone=False):
     raise AssertionError(f"never saw {what}. On the screen: {nodes}")
 
 
+def until(what, test, seconds=20):
+    end = time.time() + seconds
+    while time.time() < end:
+        if test():
+            log(f"ok: {what}")
+            return
+        time.sleep(0.4)
+    shot("failed")
+    raise AssertionError(f"never: {what}")
+
+
 def tap(n):
     sh(f"input {'-d %d ' % n.display if n.display else ''}tap {n.x} {n.y}")
 
@@ -128,6 +139,32 @@ def start_tv(extra=""):
     sh(f"am start -W -n {TV}/.TestTvActivity --es code {CODE} {extra}")
 
 
+def front():
+    """Which camera the phone app used last. Only debug builds let anyone look."""
+    return 'name="front" value="true"' in sh(f"run-as {PHONE} cat shared_prefs/camera.xml", check=False)
+
+
+def awake():
+    """Whether an app keeps the screen on."""
+    return "SCREEN_BRIGHT_WAKE_LOCK" in sh("dumpsys power")
+
+
+def spread():
+    """Two fingers that move apart in the middle of the screen."""
+    script = "count= 1\\nspeed= 1.0\\nstart data >>\\nPinchZoom(540,900,540,500,540,1000,540,1300,20)\\n"
+    sh(f"printf '{script}' > /sdcard/spread.txt")
+    sh(f"monkey -p {PHONE} -f /sdcard/spread.txt 1")
+
+
+def wall(up):
+    """Lets the two apps find each other and talk, but blocks picture and sound, as some guest networks do."""
+    change = "-I" if up else "-D"
+    # Each rule goes above the one before it.
+    for rule in ("-j DROP", *(f"-p {p} --{side} 8772 -j ACCEPT" for p in ("tcp", "udp") for side in ("sport", "dport"))):
+        sh(f"su 0 iptables {change} INPUT -i lo ! -s 127.0.0.1 {rule}")
+    sh(f"su 0 ip6tables {change} INPUT -i lo -j DROP")
+
+
 def size(density):
     sh("wm size 1080x1920")
     sh(f"wm density {density}")
@@ -141,15 +178,29 @@ def phone_side():
     name_device("Living room TV")
     start_tv("--ez stay true")
     wait(id="code")
+    address = re.search(r"\d+\.\d+\.\d+\.\d+", wait(id="address").text).group(0)
     time.sleep(1)
     name_device("Ana's phone")
     shot("tv-1-lobby")
 
     size(440)
     sh(f"am start -W -n {PHONE}/com.videomirror.phone.HomeActivity")
-    tv = wait(text="Tap to connect with the code")
+    wait(text="Tap to connect with the code")
     shot("phone-1-home")
-    tap(tv)
+
+    log("look around")
+    tap(wait(id="about"))
+    wait(text="Your camera stays at home")
+    shot("phone-about")
+    sh("input keyevent BACK")
+    tap(wait(id="scan"))
+    wait(text="Point the camera at the QR code")
+    time.sleep(3)
+    shot("phone-scan")
+    sh("input keyevent BACK")
+
+    log("pair")
+    tap(wait(text="Tap to connect with the code"))
     wait(text="Code for")
     time.sleep(1)
     shot("phone-2-code")
@@ -165,14 +216,28 @@ def phone_side():
     t = now()
     tap(wait(id="start"))
     wait(text="On the TV now")
-    heard("picture", t)
+    heard("picture is upright", t)
     shot("phone-5-live")
+    assert awake(), "the screen must stay on while the camera is on"
 
-    log("switch camera, twice")
-    for _ in range(2):
+    log("switch camera, there and back")
+    for back in (True, False):
         tap(wait(id="flip"))
-        time.sleep(3)
+        until(f"{'back' if back else 'front'} camera", lambda: front() != back)
         wait(text="On the TV now")
+    # Older Androids take too long between two taps to make it a double tap.
+    if API >= 33:
+        time.sleep(1)
+        sh("input tap 540 800; sleep 0.05; input tap 540 800")
+        until("back camera, by double tap", lambda: not front())
+
+    log("zoom with two fingers, and back with a tap")
+    spread()
+    zoom = wait(id="zoom")
+    assert float(zoom.text.rstrip("×")) > 1.2, f"zoomed only {zoom.text}"
+    shot("phone-zoomed")
+    tap(zoom)
+    wait(id="zoom", gone=True)
 
     log("sound off and on")
     tap(wait(id="sound"))
@@ -187,14 +252,18 @@ def phone_side():
     shot("phone-6-settings")
     sh("input keyevent BACK")
 
-    log("sideways")
+    log("sideways and back")
+    t = now()
     adb("emu", "rotate", check=False)
-    time.sleep(4)
+    heard("picture is wide", t)
+    time.sleep(2)
     wait(text="On the TV now")
     shot("phone-7-sideways")
     for _ in range(3):
+        t = now()
         adb("emu", "rotate", check=False)
-        time.sleep(1.5)
+        time.sleep(2)
+    heard("picture is upright", t)
 
     log("leave the app and come back")
     t = now()
@@ -211,8 +280,44 @@ def phone_side():
     tap(wait(id="close"))
     heard("seat empty", t)
     tv = wait(text="Ready to connect")
+    until("the screen may switch off again", lambda: not awake())
     shot("phone-8-paired")
     tap(tv)
+    wait(text="Connected", id="status")
+
+    log("connect by typing the address, with large text")
+    tap(wait(id="close"))
+    sh("settings put system font_scale 1.5")
+    wait(text="Ready to connect")
+    time.sleep(1)
+    shot("phone-large-home")
+    tap(wait(id="type_address"))
+    wait(id="address")
+    sh("input text 10.0")
+    tap(wait(id="button1"))
+    wait(text="doesn't look like the address")
+    shot("phone-large-address")
+    sh("input keyevent DEL DEL DEL DEL")
+    sh(f"input text {address}")
+    tap(wait(id="button1"))
+    wait(text="Connected", id="status")
+    time.sleep(2)
+    shot("phone-large-camera")
+    sh("settings put system font_scale 1.0")
+    time.sleep(2)
+    wait(text="Connected", id="status")
+
+    log("a Wi-Fi that lets the phone find the TV but blocks the picture")
+    tap(wait(id="close"))
+    tv = wait(text="Ready to connect")
+    wall(True)
+    try:
+        tap(tv)
+        wait(text="This Wi-Fi keeps your devices apart", seconds=60)
+        shot("phone-blocked")
+    finally:
+        wall(False)
+    tap(wait(id="button1"))
     wait(text="Connected", id="status")
 
     log("the TV app closes")
@@ -308,11 +413,13 @@ def remote_only(port=18772):
     ben = visit()
     wait(text="Ben's phone is connected", seconds=120)
     shot("tv-connected")
+    assert awake(), "the TV must stay on while a phone is connected"
     sh("input keyevent BACK")
     wait(text="Press Back again")
     sh("input keyevent BACK")
     heard("seat empty", t)
     wait(id="code")
+    until("the TV may rest again", lambda: not awake())
     ben.wait(60)
 
     log("forget all phones, with the arrows and OK")
@@ -327,8 +434,12 @@ def remote_only(port=18772):
     wait(text="Forget all paired phones?")
     time.sleep(1)
     shot("tv-forget-question")
-    # The question starts on one of its two buttons, so go to the end of the row.
-    sh("input keyevent DPAD_RIGHT")
+    # It starts on Cancel, the harmless one.
+    sh("input keyevent DPAD_CENTER")
+    wait(text="Forget all paired phones?", gone=True)
+    assert wait(text="Code: ").desc == code, "Cancel must change nothing"
+    sh("input keyevent DPAD_CENTER")
+    wait(text="Forget all paired phones?")
     sh("input keyevent DPAD_RIGHT")
     time.sleep(1)
     shot("tv-forget-yes")
