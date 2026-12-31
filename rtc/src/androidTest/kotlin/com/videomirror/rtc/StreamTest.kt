@@ -24,9 +24,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.webrtc.PeerConnection
 import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -172,6 +175,43 @@ class StreamTest {
         sender.setLive(live = true, mic = false)
         await("the picture again") { pictures == 2 }
         assertEquals(null, trouble)
+    }
+
+    /** The phone's sound as the TV has it: how many packets came in, and how many seconds were played. */
+    private fun sound(): Pair<Long, Double> {
+        val connection = MirrorReceiver::class.java.getDeclaredField("connection").apply { isAccessible = true }
+        var packets = 0L
+        var seconds = 0.0
+        val done = CountDownLatch(1)
+        (connection.get(receiver) as PeerConnection).getStats { report ->
+            for (s in report.statsMap.values) if (s.type == "inbound-rtp" && s.members["kind"] == "audio") {
+                packets += (s.members["packetsReceived"] as Number).toLong()
+                seconds += (s.members["totalSamplesDuration"] as? Number)?.toDouble() ?: 0.0
+            }
+            done.countDown()
+        }
+        assertTrue("no numbers", done.await(5, TimeUnit.SECONDS))
+        return packets to seconds
+    }
+
+    @Test fun soundReachesTheTvOnlyWhileItIsOn() {
+        sender.openCamera(useFront = true, Quality.HD)
+        pair()
+        sender.setLive(live = true, mic = false)
+        await("the picture") { tvFrames.count.get() > 15 }
+        Thread.sleep(1_000)
+        assertEquals("no sound may leave the phone while it's off", 0L, sound().first)
+
+        sender.setLive(live = true, mic = true)
+        await("sound that plays on the TV") { sound().let { (packets, seconds) -> packets > 50 && seconds > 1 } }
+
+        sender.setLive(live = true, mic = false)
+        Thread.sleep(1_000)
+        val stopped = sound().first
+        val frames = tvFrames.count.get()
+        Thread.sleep(1_500)
+        assertEquals("the sound must stop", stopped, sound().first)
+        assertTrue("the picture must carry on", tvFrames.count.get() > frames)
     }
 
     @Test fun pictureComesBackAfterTheLinkIsMadeAgain() {

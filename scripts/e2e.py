@@ -8,7 +8,7 @@ Checks each step on the screen and saves screenshots. Needs adb and a running em
 The second part of the first form, with the release builds, needs Android 11 or later.
 The second form is for a TV emulator, and uses nothing but the buttons of a TV remote.
 """
-import pathlib, re, subprocess, sys, time
+import pathlib, re, struct, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 TV, PHONE = "com.videomirror.tv", "com.videomirror.remote"
@@ -81,11 +81,11 @@ def find(nodes, text=None, id=None):
     return None
 
 
-def wait(text=None, id=None, seconds=40, display=None, gone=False):
+def wait(text=None, id=None, seconds=40, display=None, gone=False, active=False):
     what = f"{'no ' if gone else ''}{text or id}"
     end = time.time() + seconds
     nodes = []
-    if display:
+    if display and not active:
         sh(f"input -d {display} tap 270 330")  # An empty spot, to make this screen the active one.
     while time.time() < end:
         nodes = screen(display)
@@ -144,6 +144,20 @@ def press(key):
         sh("input -d 0 tap 960 20")  # Keys only reach the screen that was touched last.
         time.sleep(1)
     sh(f"input -d 0 keyevent {key}")
+
+
+def look():
+    """The colors of the TV's picture, on a coarse grid around its middle. Leaves out the top, where the second screen is."""
+    raw = adb("exec-out", "screencap", binary=True)
+    width, height = struct.unpack_from("<II", raw)
+    pixels = len(raw) - width * height * 4
+    sh("uiautomator dump --windows /sdcard/video.xml", check=False)
+    video = next(Node(e, 0) for e in ET.fromstring(sh("cat /sdcard/video.xml")).iter("node") if e.get("resource-id", "").endswith("id/video"))
+    return {(x, y): tuple(raw[pixels + (y * width + video.x + x) * 4:][:3]) for x in range(-720, 721, 40) for y in range(height // 2, height * 9 // 10, 40)}
+
+
+def difference(a, b):
+    return sum(abs(p - q) for k in a for p, q in zip(a[k], b[k])) / len(a) / 3
 
 
 def start_tv(extra=""):
@@ -427,6 +441,19 @@ def tv_side(gradle_port=18772):
     press("DPAD_CENTER")
     time.sleep(1.5)
     shot("tv-4-filled")
+
+    log("mirrored, and then not")
+    time.sleep(6)  # The notes on the picture go away by themselves.
+    before = look()
+    tap(wait(id="more", display=second))
+    tap(wait(id="mirror", display=second, active=True))
+    sh(f"input -d {second} keyevent BACK")
+    time.sleep(3)
+    after = look()
+    shot("tv-4-not-mirrored")
+    same, flipped = difference(before, after), difference({(-x, y): c for (x, y), c in before.items()}, after)
+    log(f"compared with before: {same:.0f}, with its mirror image: {flipped:.0f}")
+    assert flipped < same / 2, "the picture on the TV must flip"
 
     log("a second phone takes over")
     adb("forward", f"tcp:{gradle_port}", "tcp:8772")
