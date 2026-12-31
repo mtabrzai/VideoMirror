@@ -105,9 +105,10 @@ jobs:
           ram-size: ${{ matrix.memory }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          # Now and then a test device hangs while installing. Only then, the streaming tests get a second try.
           script: |
             python3 scripts/e2e.py --wifi
-            ./gradlew :rtc:connectedDebugAndroidTest
+            ./gradlew :rtc:connectedDebugAndroidTest > streaming.txt 2>&1 && cat streaming.txt || { cat streaming.txt; grep -q "Failed to install" streaming.txt && ./gradlew :rtc:connectedDebugAndroidTest; }
             python3 scripts/e2e.py apps/tv/build/outputs/apk/debug/tv-debug.apk apps/phone/build/outputs/apk/debug/phone-debug.apk e2e-out apps/tv/build/outputs/apk/releaseTest/tv-releaseTest.apk apps/phone/build/outputs/apk/releaseTest/phone-releaseTest.apk
 
       - uses: actions/upload-artifact@v5
