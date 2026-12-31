@@ -55,15 +55,7 @@ def screen(display=None):
     except (ValueError, ET.ParseError):
         return []
     if display is None:
-        nodes = [Node(e, 0) for e in root.iter("node")]
-        # The test device is slow, and its own launcher sometimes hangs. Problems in these apps still count.
-        stuck = find(nodes, "isn't responding")
-        if stuck and not any(name in stuck.text for name in ("VideoMirror", "VM Camera")):
-            log(f"closing: {stuck.text}")
-            tap(find(nodes, id="aerr_wait") or find(nodes, id="aerr_close"))
-            time.sleep(1)
-            return []
-        return nodes
+        return [Node(e, 0) for e in root.iter("node")]
     return [Node(e, int(d.get("id"))) for d in root.iter("display") for e in d.iter("node") if int(d.get("id")) == display]
 
 
@@ -276,6 +268,9 @@ def main():
     sh("logcat -c", check=False)
     sh("settings put global window_animation_scale 0")
     sh("settings put secure immersive_mode_confirmations confirmed")
+    # The test device is slow, and pop-ups about its own launcher would steal the taps. Crashes and
+    # hangs of these apps are found in the log instead.
+    sh("settings put global hide_error_dialogs 1")
     failure = None
     try:
         phone_side()
