@@ -161,11 +161,12 @@ def awake():
 
 
 def spread():
-    """Two fingers that move apart in the middle of the screen. Returns what the tool said about it."""
-    script = "count= 1\\nspeed= 1.0\\nstart data >>\\nPinchZoom(540,900,540,500,540,1000,540,1300,20)\\n"
+    """Two fingers that move apart in the middle of the screen, three times. Returns what the tool said about it."""
+    # The tool is slow to start, which muddles the timing of the first movement. Android then smooths it away.
+    script = "count= 1\\nspeed= 1.0\\nstart data >>\\n" + 3 * "PinchZoom(540,900,540,600,540,1000,540,1250,15)\\n"
     sh(f"printf '{script}' > /sdcard/spread.txt")
     # Without the pauses, the app would get the whole movement in one go, which doesn't count as one.
-    return sh(f"monkey -v -v -p {PHONE} --throttle 30 -f /sdcard/spread.txt 1 2>&1", check=False)
+    return sh(f"monkey -v -v -p {PHONE} --throttle 40 -f /sdcard/spread.txt 1 2>&1", check=False)
 
 
 def wall(up):
@@ -311,7 +312,7 @@ def phone_side():
     wait(id="address")
     sh("input text 10.0")
     tap(wait(id="button1"))
-    wait(text="not a TV's address")
+    wait(text="four numbers with dots")
     assert find(screen(), id="address"), "the field must stay in view above the keyboard"
     shot("phone-large-address")
     sh("input keyevent DEL DEL DEL DEL")
