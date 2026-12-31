@@ -33,7 +33,7 @@ def install(*args):
     """Now and then a test device hangs here, and works on the next try."""
     for again in (True, True, False):
         try:
-            return adb("install", "-g", "-t", *args, timeout=120)
+            return adb("install", "-t", *args, timeout=120)
         except subprocess.TimeoutExpired:
             if not again:
                 raise
@@ -155,6 +155,11 @@ def front():
     return 'name="front" value="true"' in sh(f"run-as {PHONE} cat shared_prefs/camera.xml", check=False)
 
 
+def allow():
+    """Says yes to Android's question about the camera or the microphone."""
+    tap(wait(id="permission_allow_foreground_only_button" if API >= 30 else "permission_allow_button"))
+
+
 def awake():
     """Whether an app keeps the screen on."""
     return "SCREEN_BRIGHT_WAKE_LOCK" in sh("dumpsys power")
@@ -249,12 +254,12 @@ def phone_side():
     shot("phone-about")
     sh("input keyevent BACK")
     tap(wait(id="scan"))
-    wait(text="Point the camera at the QR code")
-    time.sleep(3)
-    shot("phone-scan")
+    tap(wait(id="permission_deny_button"))
+    wait(text="VM Camera needs the camera")
+    shot("phone-scan-refused")
     sh("input keyevent BACK")
 
-    log("pair")
+    log("pair, and allow the camera this time")
     tap(wait(text="Tap to connect with the code"))
     wait(text="Code for")
     time.sleep(1)
@@ -263,6 +268,7 @@ def phone_side():
     wait(text="not the code")
     shot("phone-3-wrong-code")
     sh(f"input text {CODE}")
+    allow()
     wait(text="Connected", id="status")
     wait(text="Only you can see this")
     time.sleep(2)
@@ -273,6 +279,7 @@ def phone_side():
     wait(text="Send the sound too?")
     shot("phone-sound")
     tap(wait(text="With sound"))
+    allow()
     wait(text="On the TV now")
     heard("picture is upright", t)
     shot("phone-5-live")
@@ -332,10 +339,15 @@ def phone_side():
     t = now()
     tap(wait(id="close"))
     heard("seat empty", t)
-    tv = wait(text="Ready to connect")
+    wait(text="Ready to connect")
     until("the screen may switch off again", lambda: not awake())
     shot("phone-8-paired")
-    tap(tv)
+    tap(wait(id="scan"))
+    wait(text="Point the camera at the QR code")
+    time.sleep(3)
+    shot("phone-scan")
+    sh("input keyevent BACK")
+    tap(wait(text="Ready to connect"))
     wait(text="Connected", id="status")
 
     log("connect by typing the address, with large text")
@@ -390,7 +402,7 @@ def tv_side(gradle_port=18772):
         sh(f"am force-stop {app}")
         adb("uninstall", app, check=False)
     for app in sys.argv[4:6]:
-        install(app)
+        install("-g", app)
     size(320)
     sh("settings put global overlay_display_devices 540x960/220")
     time.sleep(4)
@@ -513,8 +525,10 @@ def remote_only(port=18772):
 
 
 def main():
+    for app in (TV, PHONE):
+        adb("uninstall", app, check=False)
     for app in sys.argv[2:3] if ON_TV else sys.argv[1:3]:
-        install("-r", app)
+        install(app)
     sh("logcat -c", check=False)
     sh("settings put global window_animation_scale 0")
     sh("settings put secure immersive_mode_confirmations confirmed")
