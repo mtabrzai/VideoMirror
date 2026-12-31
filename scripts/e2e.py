@@ -174,6 +174,11 @@ def allow():
     tap(wait(id="permission_allow_foreground_only_button" if API >= 30 else "permission_allow_button"))
 
 
+def listening():
+    """Whether the phone app is using the microphone right now."""
+    return "(running)" in sh(f"cmd appops get {PHONE} RECORD_AUDIO", check=False)
+
+
 def awake():
     """Whether an app keeps the screen on."""
     return "SCREEN_BRIGHT_WAKE_LOCK" in sh("dumpsys power")
@@ -298,6 +303,8 @@ def phone_side():
     heard("picture is upright", t)
     shot("phone-5-live")
     assert awake(), "the screen must stay on while the camera is on"
+    # It was allowed only after the phone had connected, as it is for everyone the first time.
+    until("the microphone is on", listening)
 
     log("switch camera, there and back")
     for back in (True, False):
@@ -316,8 +323,10 @@ def phone_side():
     log("sound off and on")
     tap(wait(id="sound"))
     wait(text="Turn sound on")
+    until("the microphone is off", lambda: not listening())
     tap(wait(id="sound"))
     wait(text="Turn sound off")
+    until("the microphone is on", listening)
 
     log("picture settings")
     tap(wait(id="more"))
@@ -350,6 +359,7 @@ def phone_side():
     log("stop, close, and connect again without a code")
     tap(wait(id="start"))
     wait(text="Only you can see this")
+    until("the microphone is off", lambda: not listening())
     t = now()
     tap(wait(id="close"))
     heard("seat empty", t)
@@ -363,6 +373,8 @@ def phone_side():
     sh("input keyevent BACK")
     tap(wait(text="Ready to connect"))
     wait(text="Connected", id="status")
+    time.sleep(2)
+    assert not listening(), "the microphone must stay off until Start"
 
     log("connect by typing the address, with large text")
     tap(wait(id="close"))
@@ -438,6 +450,7 @@ def tv_side(gradle_port=18772):
     heard("picture", t)
     time.sleep(1.5)
     shot("tv-3-live")
+    assert not listening(), "picture only means that the microphone stays off"
     press("DPAD_CENTER")
     time.sleep(1.5)
     shot("tv-4-filled")

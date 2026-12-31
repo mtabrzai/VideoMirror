@@ -2,6 +2,7 @@ package com.videomirror.rtc
 
 import android.Manifest
 import android.content.Context
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -18,6 +19,7 @@ import com.videomirror.core.TvAddress
 import com.videomirror.core.TvServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -194,18 +196,27 @@ class StreamTest {
         return packets to seconds
     }
 
-    @Test fun soundReachesTheTvOnlyWhileItIsOn() {
+    private val microphoneIsOpen get() = app.getSystemService(AudioManager::class.java).activeRecordingConfigurations.isNotEmpty()
+
+    @Test fun theMicrophoneIsOpenOnlyWhileTheSoundIsOn() {
         sender.openCamera(useFront = true, Quality.HD)
         pair()
+        await("the path") { path == CameraSender.Path.OPEN }
+        Thread.sleep(1_000)
+        assertFalse("the microphone must be off until Start", microphoneIsOpen)
+
         sender.setLive(live = true, mic = false)
         await("the picture") { tvFrames.count.get() > 15 }
         Thread.sleep(1_000)
-        assertEquals("no sound may leave the phone while it's off", 0L, sound().first)
+        assertFalse("the microphone must be off while the sound is", microphoneIsOpen)
+        assertEquals("nothing may be sent of it", 0L, sound().first)
 
         sender.setLive(live = true, mic = true)
         await("sound that plays on the TV") { sound().let { (packets, seconds) -> packets > 50 && seconds > 1 } }
+        assertTrue("the microphone must be on", microphoneIsOpen)
 
         sender.setLive(live = true, mic = false)
+        await("the microphone to go off") { !microphoneIsOpen }
         Thread.sleep(1_000)
         val stopped = sound().first
         val frames = tvFrames.count.get()

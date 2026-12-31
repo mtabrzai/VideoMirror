@@ -252,8 +252,15 @@ class CameraSender(
 
     private fun feed() {
         videoSender?.setTrack(if (live) videoTrack else null, false)
-        // Without a track the microphone is off, not just muted.
-        audioSender?.setTrack(if (live && mic) audioTrack else null, false)
+        val sender = audioSender ?: return
+        val sound = live && mic
+        sender.setTrack(if (sound) audioTrack else null, false)
+        // Taking the track away only mutes: WebRTC would keep the microphone open and send silence.
+        // It lets go of the microphone when the stream isn't active, and opens it anew when it is,
+        // which also matters when people allow the microphone only after connecting.
+        val p = sender.parameters
+        p.encodings.forEach { it.active = sound }
+        sender.setParameters(p)
     }
 
     private fun open() {

@@ -18,7 +18,7 @@ network (see [android.yml](.github/workflows/android.yml)).
 | 5 | **v1** Tapping **Stop** ends the picture at once. When the phone leaves, the TV goes back to its code. | Streaming tests, screen test |
 | 6 | **v1** Both apps can be installed from a file, on Android 7 (Fire OS 6) and later. | `scripts/check_release.py` |
 | 7 | Front and back camera, switched with one tap or a double tap while the picture keeps going. The front camera is mirrored on the TV, like a mirror, and that can be turned off. | Streaming tests, screen test |
-| 8 | Sound can be turned on and off on the phone at any time. | Screen test |
+| 8 | Sound can be turned on and off on the phone at any time. | Streaming tests, screen test |
 | 9 | Pinch to zoom, and one tap to see the whole picture again. | Streaming tests, screen test |
 | 10 | A phone that has paired before connects with one tap, without a code. The TV can forget all phones. | Core tests, screen test |
 | 11 | When someone else's phone is on the TV, a second person is told who it is and can take over. | Core tests, screen test |
@@ -41,7 +41,7 @@ network (see [android.yml](.github/workflows/android.yml)).
 
 | # | Requirement | Checked by |
 |---|---|---|
-| 21 | Nothing leaves the phone until **Start** is tapped, and the phone says so. | Streaming tests |
+| 21 | Nothing leaves the phone until **Start** is tapped, and the phone says so. While the sound is off, the microphone is off too, not just muted. | Streaming tests, screen test |
 | 22 | Only the TV that shows the code gets the picture. Other devices on the Wi-Fi can't watch, pretend to be the TV, or listen in on the pairing. | Core tests |
 | 23 | Codes can't be guessed: after five wrong ones the code changes and everyone has to wait, longer each time. | Core tests |
 | 24 | Picture, sound and control messages are encrypted. Nothing is recorded, and nothing goes to the internet. | Core tests, code review |

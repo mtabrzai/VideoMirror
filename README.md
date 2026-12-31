@@ -95,7 +95,8 @@ yours.
 - The picture and sound go straight from the phone to the TV. There is no server, no account, no
   advertising and no tracking.
 - Nothing is recorded.
-- Nothing leaves the phone until you tap Start. When you leave the app, the camera stops.
+- Nothing leaves the phone until you tap Start. When you leave the app, the camera stops. The microphone
+  is only on while you send sound.
 - Everything is encrypted, and phone and TV prove to each other that they know the code. Other devices
   on your Wi-Fi can't watch or pretend to be your TV. [How that works](docs/protocol.md)
 - The TV app never asks for a camera or microphone.
