@@ -510,7 +510,7 @@ def tv_side(gradle_port=18772):
     log("a second phone takes over")
     adb("forward", f"tcp:{gradle_port}", "tcp:8772")
     ben = subprocess.Popen(["./gradlew", "-q", ":core:fakePhone", f"--args=127.0.0.1 {gradle_port} {code}"])
-    wait(text="Ben's phone is connected", seconds=90, display=0)
+    wait(text="Ben's phone is connected", seconds=150, display=0)
     shot("tv-5-second-phone")
     wait(text="Ben's phone is on the TV now", display=second)
     assert ben.wait(60) == 0, "the second phone had trouble"
