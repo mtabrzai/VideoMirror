@@ -22,7 +22,7 @@ higher.
 **Which phones work?** Android 7 or later.
 
 > **Version 2.0 is a complete rewrite.** It has passed its tests on simulated phones and TVs with
-> Android 9, 12 and 14, but it hasn't been tried on a real Fire TV yet.
+> Android 7, 9, 12 and 14, but it hasn't been tried on a real Fire TV yet.
 
 > **Had version 1?** Uninstall it from the TV and the phone first. Android refuses version 2 otherwise,
 > because it's signed with a new key.
@@ -125,8 +125,8 @@ You need JDK 17 and the Android SDK. Android Studio brings both.
 | [phone](phone) | The phone app |
 | [scripts](scripts) | A test that uses the real apps like a person would, and checks of the release builds |
 
-GitHub runs all tests on every push: on phones with Android 9 and 14, and on Android TV with nothing
-but the remote.
+GitHub runs all tests on every push: on phones with Android 7, 9 and 14, and on Android TV with
+nothing but the remote.
 
 - [Requirements, and how each one is checked](requirements.md)
 - [How the phone and the TV talk](docs/protocol.md)

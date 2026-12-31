@@ -186,6 +186,12 @@ def listening():
     return "time" in ms and "duration" in ms and abs(ms["time"] - ms["duration"]) < 50
 
 
+def microphone(on, when=""):
+    # Android 7 doesn't say how long the microphone is in use. There, only the streaming tests check it.
+    if API >= 28:
+        until(f"the microphone is {'on' if on else 'off'}{when}", lambda: listening() == on)
+
+
 def awake():
     """Whether an app keeps the screen on."""
     return "SCREEN_BRIGHT_WAKE_LOCK" in sh("dumpsys power")
@@ -311,7 +317,7 @@ def phone_side():
     shot("phone-5-live")
     assert awake(), "the screen must stay on while the camera is on"
     # It was allowed only after the phone had connected, as it is for everyone the first time.
-    until("the microphone is on", listening)
+    microphone(True)
 
     log("switch camera, there and back")
     for back in (True, False):
@@ -330,10 +336,10 @@ def phone_side():
     log("sound off and on")
     tap(wait(id="sound"))
     wait(text="Turn sound on")
-    until("the microphone is off", lambda: not listening())
+    microphone(False)
     tap(wait(id="sound"))
     wait(text="Turn sound off")
-    until("the microphone is on", listening)
+    microphone(True)
 
     log("picture settings")
     tap(wait(id="more"))
@@ -358,17 +364,17 @@ def phone_side():
     log("leave the app and come back")
     t = now()
     sh("input keyevent HOME")
-    until("the microphone is off while the app is away", lambda: not listening())
+    microphone(False, " while the app is away")
     time.sleep(3)
     sh(f"am start -n {PHONE}/com.videomirror.phone.HomeActivity")
     wait(text="On the TV now")
     heard("picture", t)
-    until("the microphone is on again", listening)
+    microphone(True, " again")
 
     log("stop, close, and connect again without a code")
     tap(wait(id="start"))
     wait(text="Only you can see this")
-    until("the microphone is off", lambda: not listening())
+    microphone(False)
     t = now()
     tap(wait(id="close"))
     heard("seat empty", t)

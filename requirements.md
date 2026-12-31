@@ -16,7 +16,7 @@ network (see [android.yml](.github/workflows/android.yml)).
 | 3 | **v1** The phone finds the TV by itself. If that fails, people can scan a QR code or type the address, and the TV shows both. | Core tests, QR code tests, screen test |
 | 4 | **v1** Tapping **Start** shows the phone's camera on the TV, live and with sound. Before the first time, the phone asks whether to send the sound, because it makes an echo in the same room as the TV. | Streaming tests, screen test |
 | 5 | **v1** Tapping **Stop** ends the picture at once. When the phone leaves, the TV goes back to its code. | Streaming tests, screen test |
-| 6 | **v1** Both apps can be installed from a file, on Android 7 (Fire OS 6) and later. | `scripts/check_release.py` |
+| 6 | **v1** Both apps can be installed from a file, on Android 7 (Fire OS 6) and later. | `scripts/check_release.py`, screen test on Android 7.1 |
 | 7 | Front and back camera, switched with one tap or a double tap while the picture keeps going. The front camera is mirrored on the TV, like a mirror, and that can be turned off. | Streaming tests, screen test |
 | 8 | Sound can be turned on and off on the phone at any time. | Streaming tests, screen test |
 | 9 | Pinch to zoom, and one tap to see the whole picture again. | Streaming tests, screen test |
