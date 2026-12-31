@@ -96,6 +96,7 @@ class CameraSender(
     private var videoSender: RtpSender? = null
     private var audioSender: RtpSender? = null
     private var generation = 0L
+    private var opened = false
     private var failures = 0
     private var live = false
     private var mic = false
@@ -257,6 +258,7 @@ class CameraSender(
 
     private fun open() {
         shut()
+        opened = false
         val mine = ++generation
         worker.onMain { events.onPath(Path.CONNECTING) }
         val pc = factory.createPeerConnection(Webrtc.config(), PathWatcher(mine)) ?: return failed(mine)
@@ -289,7 +291,8 @@ class CameraSender(
             },
             MediaConstraints(),
         )
-        worker.later(ANSWER_TIMEOUT) { if (mine == generation && pc.remoteDescription == null) failed(mine) }
+        // At home this takes a second or two. WebRTC itself would keep trying for much longer before it says so.
+        worker.later(PATH_TIMEOUT) { if (mine == generation && !opened) failed(mine) }
     }
 
     private fun shut() {
@@ -367,6 +370,7 @@ class CameraSender(
             if (mine != generation) return@run
             when (state) {
                 PeerConnection.PeerConnectionState.CONNECTED -> {
+                    opened = true
                     failures = 0
                     worker.onMain { events.onPath(Path.OPEN) }
                 }
@@ -393,8 +397,8 @@ class CameraSender(
 
     companion object {
         const val MAX_ZOOM = 5f
-        private const val MAX_FAILURES = 3
-        private const val ANSWER_TIMEOUT = 8_000L
+        private const val MAX_FAILURES = 2
+        private const val PATH_TIMEOUT = 10_000L
     }
 }
 
