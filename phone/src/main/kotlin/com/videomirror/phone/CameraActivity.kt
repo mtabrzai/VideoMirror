@@ -82,9 +82,10 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
         if (yes) openCamera() else showPermission(refused = true)
     }
     private val askSound = registerForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        val wasLive = live
         sound = yes
-        if (!yes) say(R.string.no_mic)
         goLive()
+        if (!yes) say(R.string.no_mic) else if (wasLive) say(R.string.sound_is_on, 1_800)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -292,6 +293,7 @@ class CameraActivity : AppCompatActivity(), TvLink.Watcher, CameraSender.Events 
     }
 
     private fun goLive() {
+        if (live) return feed()
         live = true
         liveSince = SystemClock.elapsedRealtime()
         feed()
