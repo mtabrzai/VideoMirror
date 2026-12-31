@@ -31,12 +31,8 @@ jobs:
       - name: Pairing, connection and QR code tests
         run: ./gradlew :core:test :phone:testDebugUnitTest
 
-      - name: Build both apps
-        run: ./gradlew :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease :tv:assembleReleaseTest :phone:assembleReleaseTest :phone:bundleRelease
-
-      - name: Build the streaming tests
-        # Only for the kind of processor that the test devices have, because a small file installs faster.
-        run: ./gradlew :rtc:assembleDebugAndroidTest -Pandroid.injected.build.abi=x86_64
+      - name: Build both apps, and the streaming tests
+        run: ./gradlew :rtc:assembleDebugAndroidTest :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease :tv:assembleReleaseTest :phone:assembleReleaseTest :phone:bundleRelease
 
       - name: Check the release builds
         run: python3 scripts/check_release.py
