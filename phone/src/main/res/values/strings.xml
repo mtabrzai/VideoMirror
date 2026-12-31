@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VM Camera</string>
+    <string name="this_phone">Phone</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="ok">OK</string>
+    <string name="connect">Connect</string>
+    <string name="try_again">Try again</string>
+    <string name="back">Back</string>
+
+    <!-- Home -->
+    <string name="home_title">Put your camera\non the TV</string>
+    <string name="home_tvs">TVs on your Wi-Fi</string>
+    <string name="home_looking">Looking for TVs…</string>
+    <string name="home_none">No TV yet. Open <b>VideoMirror</b> on your Fire TV, and check that it\'s on the same Wi-Fi as this phone.</string>
+    <string name="home_no_wifi">Your phone isn\'t on Wi-Fi. Connect it to the same Wi-Fi as your TV.</string>
+    <string name="wifi_settings">Open Wi-Fi settings</string>
+    <string name="tv_paired">Ready to connect</string>
+    <string name="tv_new">Tap to connect with the code on the TV</string>
+    <string name="scan">Scan the TV\'s QR code</string>
+    <string name="type_address">Type the TV\'s address</string>
+    <string name="about">About</string>
+
+    <!-- Typing an address -->
+    <string name="address_title">TV\'s address</string>
+    <string name="address_note">It\'s at the bottom of the TV screen.</string>
+    <string name="address_hint">192.168.1.20</string>
+    <string name="address_error">That needs four numbers with dots.</string>
+
+    <!-- Connecting. %1$s is the TV's name -->
+    <string name="connecting">Connecting to %1$s…</string>
+    <string name="code_title">Code for %1$s</string>
+    <string name="code_note">Type the four letters that are on the TV.</string>
+    <string name="code_wrong">That\'s not the code on the TV. Have another look.</string>
+    <string name="code_new">The TV shows a new code now. Type that one.</string>
+    <string name="code_field">Code from the TV, four letters</string>
+    <string name="code_wait_title">Too many wrong codes</string>
+    <plurals name="code_wait">
+        <item quantity="one">You can try again in %1$d second.</item>
+        <item quantity="other">You can try again in %1$d seconds.</item>
+    </plurals>
+    <!-- %1$s is the other phone's name -->
+    <string name="busy_title">%1$s is on this TV</string>
+    <string name="busy_text">If you switch, the TV shows your camera instead of %1$s.</string>
+    <string name="busy_switch">Switch to mine</string>
+
+    <!-- What went wrong. %1$s is the TV's name -->
+    <string name="failed_title">Couldn\'t connect</string>
+    <string name="failed_unreachable">%1$s didn\'t answer. Open VideoMirror on the TV, and check that the phone and the TV are on the same Wi-Fi.</string>
+    <string name="failed_version">The apps on your phone and TV don\'t match. Install the latest version on both.</string>
+    <string name="failed_not_genuine">Something answered, but it couldn\'t prove that it\'s %1$s, so nothing was sent. Check the code on the TV and try again.</string>
+    <string name="failed_ended">VideoMirror was closed on %1$s, or someone there disconnected this phone.</string>
+    <string name="failed_replaced">%1$s is on the TV now.</string>
+    <string name="failed_gone">Lost %1$s and couldn\'t get it back. Check the Wi-Fi, and that VideoMirror is still open on the TV.</string>
+    <string name="failed_needs_code">%1$s has forgotten this phone. Go back and connect with the code on the TV.</string>
+
+    <!-- Scanning -->
+    <string name="scan_note">Point the camera at the QR code on the TV</string>
+    <string name="scan_needs_camera">VM Camera needs the camera to read the QR code. You can also go back and choose your TV from the list.</string>
+
+    <!-- Camera -->
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="flip">Switch camera</string>
+    <string name="more">Picture settings</string>
+    <!-- %1$s is a number, such as 2.5 -->
+    <string name="zoom">%1$s×</string>
+    <string name="zoom_reset">Zoomed in %1$s times. Show the whole picture</string>
+    <string name="sound_question">Send the sound too?</string>
+    <string name="sound_question_text">In the same room as the TV, that makes an echo, because the phone hears the TV. You can change it at any time with the microphone button.</string>
+    <string name="sound_yes">With sound</string>
+    <string name="sound_no">Picture only</string>
+    <string name="sound_turn_on">Turn sound on</string>
+    <string name="sound_turn_off">Turn sound off</string>
+    <string name="sound_is_on">Sound is on</string>
+    <string name="sound_is_off">Sound is off</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_ready">Connected</string>
+    <string name="status_live">On the TV now</string>
+    <string name="status_lost">Reconnecting…</string>
+    <string name="private_note">Only you can see this. Tap Start to show it on the TV.</string>
+    <string name="tip_sideways">Turn your phone sideways to fill the TV</string>
+    <string name="no_mic">Without the microphone, the TV shows only the picture.</string>
+    <string name="camera_none">This phone doesn\'t seem to have a camera.</string>
+    <string name="camera_in_use">Another app is using the camera. Close it, then tap here.</string>
+    <string name="permission_title">VM Camera needs your camera</string>
+    <string name="permission_text">It goes straight to your TV over your own Wi-Fi. Nothing is recorded or sent anywhere else.</string>
+    <string name="permission_allow">Allow the camera</string>
+    <string name="blocked_title">This Wi-Fi keeps your devices apart</string>
+    <string name="blocked_text">Your phone found the TV, but the picture can\'t get through. Guest networks often do this. Put both on your main Wi-Fi and try again.</string>
+    <string name="over_title">Not on the TV any more</string>
+    <string name="reconnect">Reconnect</string>
+
+    <!-- Picture settings -->
+    <string name="mirror_title">Mirror the selfie camera</string>
+    <string name="mirror_text">People see themselves as in a mirror. Turn it off to make writing readable.</string>
+    <string name="quality_title">Picture</string>
+    <string name="quality_auto">Automatic</string>
+    <string name="quality_sharp">Sharpest</string>
+    <string name="quality_light">Light, for weak Wi-Fi or an older phone</string>
+
+    <!-- About -->
+    <!-- %1$s is the version, such as 2.0 -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_private_title">Your camera stays at home</string>
+    <string name="about_private">The picture and sound go straight from this phone to your TV over your own Wi-Fi, and they\'re encrypted on the way. Nothing is recorded. There is no account, no server, no advertising and no tracking.</string>
+    <string name="about_licenses">Open-source software in this app</string>
+</resources>

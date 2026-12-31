@@ -1,0 +1,166 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main, "vibe/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and unit tests
+    # A push to a branch with an open pull request would otherwise run everything twice.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Pairing, connection and QR code tests
+        run: ./gradlew :core:test :phone:testDebugUnitTest
+
+      - name: Build both apps, and the streaming tests
+        run: ./gradlew :rtc:assembleDebugAndroidTest :tv:assembleDebug :phone:assembleDebug :tv:assembleRelease :phone:assembleRelease :tv:assembleReleaseTest :phone:assembleReleaseTest :phone:bundleRelease
+
+      - name: Check the release builds
+        run: python3 scripts/check_release.py
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: apps
+          path: |
+            */build/outputs/apk/**/*.apk
+            */build/outputs/bundle/**/*.aab
+          retention-days: 14
+
+  lint:
+    name: Lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew :tv:lintRelease :phone:lintRelease --continue
+      - name: Findings
+        if: always()
+        run: cat */build/reports/lint-results-release.txt
+
+  device:
+    name: Both apps on Android ${{ matrix.android }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The old emulator freezes while starting if it gets more than this.
+          - { android: "7.1 (like Fire OS 6)", api: 25, profile: Nexus 5X, cores: 2, memory: 2048M }
+          - { android: "9 (like Fire OS 7)", api: 28, profile: pixel_6, cores: 4, memory: 4096M }
+          - { android: "14 (like Fire OS 14)", api: 34, profile: pixel_6, cores: 4, memory: 4096M }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: apps
+          path: apps
+
+      - name: Get the second phone ready
+        run: ./gradlew :core:testClasses
+
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Stream between the real apps
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: default
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          cores: ${{ matrix.cores }}
+          ram-size: ${{ matrix.memory }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          script: |
+            python3 scripts/e2e.py --streaming apps/rtc/build/outputs/apk/androidTest/debug/rtc-debug-androidTest.apk
+            python3 scripts/e2e.py apps/tv/build/outputs/apk/debug/tv-debug.apk apps/phone/build/outputs/apk/debug/phone-debug.apk e2e-out apps/tv/build/outputs/apk/releaseTest/tv-releaseTest.apk apps/phone/build/outputs/apk/releaseTest/phone-releaseTest.apk
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: screens-android-${{ matrix.api }}
+          path: e2e-out/
+          retention-days: 14
+
+  tv:
+    name: TV app on Android TV
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: apps
+          path: apps
+
+      - name: Get the second phone ready
+        run: ./gradlew :core:testClasses
+
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Use it with the remote
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          cores: 4
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 scripts/e2e.py --tv apps/tv/build/outputs/apk/releaseTest/tv-releaseTest.apk e2e-out
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: screens-android-tv
+          path: e2e-out/
+          retention-days: 14

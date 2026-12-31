@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A camera and its reflection. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/cyan"
+        android:pathData="M9,10h18a4,4 0 0 1 4,4v2.6l6.9,-4.3a1.4,1.4 0 0 1 2.1,1.2V23H5V14a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillAlpha="0.38"
+        android:fillColor="@color/cyan"
+        android:pathData="M5,26h35v9.5a1.4,1.4 0 0 1 -2.1,1.2L31,32.4V35a4,4 0 0 1 -4,4H9a4,4 0 0 1 -4,-4z" />
+    <path
+        android:fillColor="@color/amber"
+        android:pathData="M13.5,14.5a2.5,2.5 0 1 1 0,5a2.5,2.5 0 0 1 0,-5z" />
+    <path
+        android:fillAlpha="0.38"
+        android:fillColor="@color/amber"
+        android:pathData="M13.5,29.5a2.5,2.5 0 1 1 0,5a2.5,2.5 0 0 1 0,-5z" />
+</vector>

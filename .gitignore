@@ -1,0 +1,20 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+captures/
+
+# Android Studio
+.idea/
+*.iml
+local.properties
+
+# Signing keys never go into the repository
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# Test output
+e2e-out/
+.DS_Store
