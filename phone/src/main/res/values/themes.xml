@@ -22,6 +22,13 @@
         <item name="colorError">@color/live</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_soft</item>
+        <item name="bottomSheetDialogTheme">@style/SheetTheme</item>
+    </style>
+
+    <!-- Sheets reach down behind the navigation bar -->
+    <style name="SheetTheme" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
     <style name="RoundButton">

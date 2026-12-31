@@ -271,6 +271,8 @@ def main():
     # The test device is slow, and pop-ups about its own launcher would steal the taps. Crashes and
     # hangs of these apps are found in the log instead.
     sh("settings put global hide_error_dialogs 1")
+    # In the first part the TV app runs behind the phone app, where newer Androids would freeze it.
+    sh("settings put global cached_apps_freezer disabled")
     failure = None
     try:
         phone_side()
