@@ -3,10 +3,12 @@
 
     python3 scripts/e2e.py <tv-debug.apk> <phone-debug.apk> <output folder> [<tv-releaseTest.apk> <phone-releaseTest.apk>]
     python3 scripts/e2e.py --tv <tv-releaseTest.apk> <output folder>
+    python3 scripts/e2e.py --wifi
 
 Checks each step on the screen and saves screenshots. Needs adb and a running emulator.
 The second part of the first form, with the release builds, needs Android 11 or later.
 The second form is for a TV emulator, and uses nothing but the buttons of a TV remote.
+The third form only waits until the emulator is on its simulated Wi-Fi.
 """
 import pathlib, re, struct, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -14,7 +16,8 @@ import xml.etree.ElementTree as ET
 TV, PHONE = "com.videomirror.tv", "com.videomirror.remote"
 CODE = "BCDF"
 ON_TV = sys.argv[1] == "--tv"
-out = pathlib.Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
+ONLY_WIFI = sys.argv[1] == "--wifi"
+out = pathlib.Path("." if ONLY_WIFI else sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
 started = time.time()
 
 
@@ -45,6 +48,24 @@ def sh(command, **kw):
 
 
 API = int(sh("getprop ro.build.version.sdk"))
+
+
+def wait_for_wifi():
+    """The picture never goes over mobile data, so nothing works until the test device is on its simulated Wi-Fi."""
+    for _ in range(4):
+        end = time.time() + 45
+        while time.time() < end:
+            # Older and newer Androids word it differently.
+            if re.search(r"ni\{(\[type: )?(WIFI|ETHERNET)[^{}]*?\bCONNECTED", sh("dumpsys connectivity", check=False)):
+                log("ok: Wi-Fi")
+                return
+            time.sleep(1)
+        log("no Wi-Fi yet, so switching it off and on")
+        sh("svc wifi disable")
+        time.sleep(3)
+        sh("svc wifi enable")
+    log(sh("ip addr; dumpsys connectivity | head -40", check=False))
+    sys.exit("the test device doesn't get onto its Wi-Fi")
 
 
 class Node:
@@ -580,6 +601,9 @@ def remote_only(port=18772):
 
 
 def main():
+    wait_for_wifi()
+    if ONLY_WIFI:
+        return
     for app in (TV, PHONE):
         adb("uninstall", app, check=False)
     for app in sys.argv[2:3] if ON_TV else sys.argv[1:3]:
