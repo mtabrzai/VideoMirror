@@ -21,13 +21,32 @@ variables → Actions → New repository secret**:
 | `VM_KEYSTORE_PASSWORD` | The password |
 
 Then open **Actions → Release → Run workflow**. The signed APK files, for installing directly, and the
-AAB file, for Google Play, are at the bottom of the finished run.
+AAB file, for Google Play, are at the bottom of the finished run. To offer the new version to everyone,
+save the APK files as `apk/videomirror-tv.apk` and `apk/videomirror-phone.apk` and push them. The
+[README](../README.md#install) links there, and GitHub checks that they're signed with the right key.
 
 On your own computer:
 
 ```bash
 VM_KEYSTORE=/path/to/videomirror.p12 VM_KEYSTORE_PASSWORD=… ./gradlew :tv:assembleRelease :phone:assembleRelease
 ```
+
+## Installing from files, from 2027 on
+
+Google is introducing [developer verification](https://developer.android.com/developer-verification/guides)
+for phones. Since September 30, 2026 it covers several app stores in Brazil, Indonesia, Singapore and
+Thailand. In 2027 Google plans to extend it to all apps on certified Android devices, everywhere. The
+phone app will then need one of these:
+
+- **A free account for [limited distribution](https://support.google.com/android-developer-console/answer/17131204).**
+  No ID check, and up to 50 phones that you add one by one. It only accepts app names that Android has
+  never seen, so change `applicationId` in [phone/build.gradle.kts](../phone/build.gradle.kts) and
+  register the new name before anyone installs the app.
+- **A full account**, with an ID check, for any number of phones. You also need one for Google Play.
+- **Nothing from you, but more steps for everyone else.** Android lets people install unregistered apps
+  through an "advanced flow", with a wait of 24 hours the first time.
+
+Fire TVs don't come with Google's services, so this doesn't affect the TV app.
 
 ## Going to the stores
 
